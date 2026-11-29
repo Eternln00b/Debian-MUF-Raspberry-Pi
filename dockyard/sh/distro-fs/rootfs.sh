@@ -290,7 +290,7 @@ os_build() {
 		
 		echo -en "pboot=Boot\n" | dd conv=notrunc oflag=append of=${dev_vars} >/dev/null 2>&1
 		echo -en "prootfs=Debian\n" | dd conv=notrunc oflag=append of=${dev_vars} >/dev/null 2>&1
-		[[ ${rpi_arch} == "armhf" ]] && rpi_arch="arm"
+		[[ ${rpi_arch} == "armhf" || ${rpi_arch} == "armel" ]] && rpi_arch="arm"
 		cp $(which qemu-${rpi_arch}-static) ${mnt_rootfs}/usr/bin/
 		
 		for chrt_script in $(find "${dev_scripts}" -maxdepth 1 -name "*.sh" | sort -V)

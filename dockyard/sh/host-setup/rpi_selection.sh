@@ -14,10 +14,10 @@ rpi_selected() {
 			arch="armel"
 			;;
 
-			"RPi4"|"400"|"cm4"|"cm4s"|"RPi3"|"RPi3+"|"cm3"|"cm3+"|"RPi2"|"zero2w")
+			"RPi2")
 			arch="armhf"
 			;;
-        	
+
 			"RPi5"|"500"|"500+"|"cm5"|"RPi4"|"400"|"cm4"|"cm4s"|"RPi3"|"RPi3+"|"cm3"|"cm3+"|"zero2w")
 			arch="aarch64"
 			;;
@@ -51,7 +51,7 @@ rpi_selected() {
 			fi
 			;;
         
-			"RPi5"|"500"|"500+")
+			"RPi5"|"500"|"500+"|"cm5")
 			if [[ "${arch}" != "aarch64" ]]; then
          
 				echo -en "\nThe model ${hw} only supports aarch64 architecture ! (requested: ${arch})\n\n"

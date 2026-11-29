@@ -36,7 +36,7 @@ usage() {
     echo -en "                         rootfs -> Deletes only the root file system images.\n"
     echo -en "                         repos -> Deletes the directory where the repository are cloned.\n\n"
     echo -en "[-a] cpu architecture : armel -> 32-bit architecture (1st Raspberry Pi models)\n"
-    echo -en "                        armhf -> 32-bit architecture\n\n"
+    echo -en "                        armhf -> 32-bit architecture\n"
     echo -en "                        aarch64 -> 64-bit architecture\n\n"
     echo -en "[-k] this switch allows the kernel configuration.\n\n"
     echo -en "[-u] this switch update the package management system.\n\n"
@@ -306,7 +306,7 @@ else
     trap finish EXIT
 	
     kernel_comp "${linux_crep}" "${KDEV_ARCH}" "${KERNEL_IMG}" "${CC_COMPILER}" "${DEFCONFIG}" "${Kernel_cfg}"
-    distro_rootfs "${APT_URL}" "${RELEASE}" "${KEY_FILE}" "${DIST}" "${ID}" "${KDEV_ARCH}" "${distro_all_pkg}" "${rootfs_targz}" "${pkgs_exclude}"
+    distro_rootfs "${APT_URL}" "${RELEASE}" "${KEY_FILE}" "${DIST}" "${ID}" "${arch}" "${distro_all_pkg}" "${rootfs_targz}" "${pkgs_exclude}"
     
     boot_size=$(boot_size_calc "${linux_crep}" "${KDEV_ARCH}" "${KERNEL_IMG}" "${firmware_crep}")
     boot_size_chck=$?
