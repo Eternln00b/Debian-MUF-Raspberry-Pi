@@ -1,0 +1,5 @@
+# build cache ( root file systems, cloned repos )
+.project-items/
+
+# finished images
+images/
