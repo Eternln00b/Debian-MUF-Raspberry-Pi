@@ -50,12 +50,19 @@ def csv_rows(cfg_lst):
 def build_env_tw(cfg_lst,rpi_m,rpi_arch,outf,
                  cl1,cl2,cl3,cl4,cl5,cl6,cl7,
                  cl8,shv1,shv2,shv3,shv4,f_tm):
+
     match rpi_arch:
-        case 'armhf':
+        case 'armel':
             match rpi_m:
                 case 'RPi1'|'cm1'|'zero'|'zerow':
                     id_cfg = 1
 
+                case _:
+                    print(f"The Raspberry pi model {rpi_m} isn't supported with the architecture {rpi_arch}.\n")
+                    sys.exit(1)
+
+        case 'armhf':
+            match rpi_m:
                 case 'RPi2'|'RPi3'|'RPi3+'|'cm3'|'cm3+'|'zero2w':
                     id_cfg = 2
                 

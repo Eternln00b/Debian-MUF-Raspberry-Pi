@@ -31,7 +31,8 @@ usage :
                          rootfs -> Deletes only the root file system images.
                          repos -> Deletes the directory where the repository are cloned.
 
-[-a] cpu architecture : armhf -> 32-bit architecture
+[-a] cpu architecture : armel -> 32-bit architecture (1st Raspberry Pi models)
+                        armhf -> 32-bit architecture
                         aarch64 -> 64-bit architecture
 
 [-k] this switch allows the kernel configuration.

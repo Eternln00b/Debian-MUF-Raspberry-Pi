@@ -108,7 +108,7 @@ distro_rootfs() {
 		
 		rm -rf "${tmp_rootfs}"
 		mkdir -p "${tmp_rootfs}"
-		[[ ${arch} == "arm" ]] && arch="armhf"
+		[[ ${arch} == "aarch64" ]] && arch="arm64"
 		debootstrap --keyring="${keyr}" --include=ca-certificates --include="${os_inst_pkgs}" ${deb_excl} --arch="${arch}" "${rel}" "${tmp_rootfs}" "${apt_url}/" >/dev/null 2>&1
 		local exit_code_deb=$?
 		

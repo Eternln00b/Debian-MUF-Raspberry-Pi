@@ -9,15 +9,19 @@ rpi_selected() {
 	if [[ -z "${arch}" ]];then 
 
 		case "${hw}" in
-	
+
+			"RPi1"|"cm1"|"zero"|"zerow")
+			arch="armel"
+			;;
+
+			"RPi4"|"400"|"cm4"|"cm4s"|"RPi3"|"RPi3+"|"cm3"|"cm3+"|"RPi2"|"zero2w")
+			arch="armhf"
+			;;
+        	
 			"RPi5"|"500"|"500+"|"cm5"|"RPi4"|"400"|"cm4"|"cm4s"|"RPi3"|"RPi3+"|"cm3"|"cm3+"|"zero2w")
 			arch="aarch64"
 			;;
-	
-			"RPi4"|"400"|"cm4"|"cm4s"|"RPi3"|"RPi3+"|"cm3"|"cm3+"|"RPi2"|"zero2w"|"RPi1"|"cm1"|"zero"|"zerow")
-			arch="armhf"
-			;;
-        
+
 			*)
 			echo -en "\n${err_msg}\n\n"
 			exit 
@@ -29,7 +33,16 @@ rpi_selected() {
 
 		case "${hw}" in
 			
-			"RPi2"|"RPi1"|"cm1"|"zero"|"zerow")
+			"RPi1"|"cm1"|"zero"|"zerow")
+			if [[ "${arch}" != "armel" ]]; then
+                
+				echo -en "\nThe model ${hw} only supports armel architecture ! (requested: ${arch})\n\n"
+				exit
+			
+			fi
+			;;
+        	
+			"RPi2")
 			if [[ "${arch}" != "armhf" ]]; then
                 
 				echo -en "\nThe model ${hw} only supports armhf architecture ! (requested: ${arch})\n\n"
