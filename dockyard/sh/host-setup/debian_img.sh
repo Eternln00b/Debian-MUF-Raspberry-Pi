@@ -90,13 +90,13 @@ img_fit() {
 final_debian_img() {
 
     local img_name_c="${img_name}.xz"
-        
-    for d_img in $(find "${BUILD_AREA}" -maxdepth 1 -type f -regex ".*/\(.*\.img\|.*\.xz\)$")
-    do
-
-        rm ${d_img}
-
-    done
+    local img_file="${img_name##*/}"
+    
+    mkdir -p "${img_output_dir}"
+    chown ${usr_id}:${usr_id} "${img_output_dir}"
+    
+    # only the previous build of the same image is replaced, the other files of the folder aren't touched
+    rm -f "${img_output_dir}/${img_file}" "${img_output_dir}/${img_file}.xz"
 
     chown ${usr_id}:${usr_id} ${img_name}
     chmod 644 ${img_name}
@@ -115,11 +115,13 @@ final_debian_img() {
         fi
         
         rm ${img_name}
-        mv ${img_name_c} ${BUILD_AREA}   
+        mv ${img_name_c} "${img_output_dir}"
+        echo -en "The image is in ${img_output_dir}/${img_file}.xz\n"
     
     else
     
-        mv ${img_name} ${BUILD_AREA}
+        mv ${img_name} "${img_output_dir}"
+        echo -en "The image is in ${img_output_dir}/${img_file}\n"
             
     fi
     

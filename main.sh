@@ -16,6 +16,9 @@ csv_fd="${ITEMS}/csv"
 # at the end, img_fit reduces the image to its content. Increase it if you add a lot of packages ( a desktop... )
 img_work_size="4G"
 
+# folder where the finished images are placed ( created if it doesn't exist ). Change it to use another folder.
+img_output_dir="${BUILD_AREA}/images"
+
 source $WORKS/sh/distro-fs/rootfs.sh
 source $WORKS/sh/distro-fs/distro_keyring.sh
 source $WORKS/sh/host-setup/debian_img.sh
@@ -139,6 +142,7 @@ while getopts ":R:a:c:klux" opt; do
             ;;
         
         c)
+            clean_req=true
             to_rm="$OPTARG"
             ;;
             
@@ -164,8 +168,18 @@ while getopts ":R:a:c:klux" opt; do
             ;;
             
         :)
-            echo "The switch -$OPTARG needs an argument." 1>&2
-            usage
+            if [[ "$OPTARG" == "c" ]];then
+            
+                # -c without argument : the same as "all"
+                clean_req=true
+                to_rm=""
+            
+            else
+            
+                echo "The switch -$OPTARG needs an argument." 1>&2
+                usage
+            
+            fi
             ;;
     esac
 done
@@ -173,36 +187,9 @@ shift $((OPTIND -1))
 
 if [[ $(id -u) -ne 0 ]]; then
 
-    if [[ -n "${to_rm}" && -d "${project_itmd}" ]];then
+    if [[ ${clean_req} = true ]];then
      
-        case "${to_rm}" in
-               
-            "all")
-                
-                rm -rf "${project_itmd}"
-                ;;
-            
-            "rootfs")
-            
-                for del in $(find "${project_itmd}" -maxdepth 1 -type f -name '*.tar.gz')
-                do
-                
-                    rm "${del}"
-                    
-                done
-                ;;
-            
-            "repos")
-
-               rm -rf "${repos_dir}"
-               ;;
-            
-            *)
-               
-               rm -rf "${project_itmd}"
-               ;;
-        
-        esac
+        cache_clean "${to_rm}"
     
     else
         
@@ -227,7 +214,7 @@ elif [[ ! -x $(command -v dpkg-query) || ! -x $(command -v apt) ]];then
     
 elif [[ -z "${rpi_model}" ]];then
     
-    if [[ -n "${to_rm}" ]];then
+    if [[ ${clean_req} = true ]];then
 
         usage_clear_m
             
@@ -239,7 +226,7 @@ elif [[ -z "${rpi_model}" ]];then
 
 else
     
-    [[ -n "${to_rm}" ]] && usage_clear_m
+    [[ ${clean_req} = true ]] && usage_clear_m
     [[ -z ${Kernel_cfg} ]] && Kernel_cfg=false
     [[ -z ${apt_update} ]] && apt_update=false
     [[ -z ${img_light} ]] && img_light=false
