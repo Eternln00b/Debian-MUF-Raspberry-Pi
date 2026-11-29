@@ -9,5 +9,5 @@ timezone='Etc/Universal'
 LANG_CODE='en_US'
 LANG='en'
 keyb_variant='pc105'
-keyb_layout='us'
+keyb_layout='be'
 bashrc_usr="/home/${user}/.bashrc"
