@@ -19,7 +19,7 @@ update 30.11.2026 :
 
 **The image**
 - The size of the image is now computed automatically. The boot partition fits the kernel and the firmware, and at the end of the build the root file system is reduced to its content. The image is as small as possible.
-- The guide https://mattheweaton.net/posts/how-to-enlarge-partitions-in-linux/ isn't necessary anymore, the rootfs is auto expanded at first boot. There's nothing to do anymore.
+- The guide https://mattheweaton.net/posts/how-to-enlarge-partitions-in-linux/ isn't necessary anymore. The rootfs is auto expanded at first boot.
 - The finished images are placed in the folder "images". You can change it with the variable `img_output_dir` at the top of "main.sh".
 - If you add a lot of packages ( a desktop... ), you may have to increase the variable `img_work_size` at the top of "main.sh". It's the size of the temporary image used during the build ( a sparse file, only what is written takes space on the disk ).
 
