@@ -5,16 +5,52 @@
 The project is a set of scripts that simplifies and automates the process of building a complete and bootable Debian image for the Raspberry Pi SBCs. 
 
 The goal is to build a headless and generic Debian image with the Kernel version of your choice. 
-By default, the most recent version is chosen. Also, you can configure the kernel if needed.
+By default, the branch recommended by the Raspberry Pi Foundation is chosen. Also, you can configure the kernel if needed.
 
 It should be also possible to build an Ubuntu image. However, you will have to dig the code.
-I could maybe change this in the future, but there's no warranty. 
+A proper support for other Debian and Ubuntu based distributions is planned. 
 
 <br clear="right">
 
 
-update 15.10.2025 : 
-If you need to expand the rootfs, you can follow this guide https://mattheweaton.net/posts/how-to-enlarge-partitions-in-linux. GParted is also a good solution.
+update 30.11.2026 : 
+
+**The image**
+- The size of the image is now computed automatically. The boot partition fits the kernel and the firmware, and at the end of the build the root file system is reduced to its content. The image is as small as possible.
+- The guide https://mattheweaton.net/posts/how-to-enlarge-partitions-in-linux/ isn't necessary anymore, the rootfs is auto expanded at first boot. There's nothing to do anymore.
+- The finished images are placed in the folder "images". You can change it with the variable `img_output_dir` at the top of "main.sh".
+- If you add a lot of packages ( a desktop... ), you may have to increase the variable `img_work_size` at the top of "main.sh". It's the size of the temporary image used during the build ( a sparse file, only what is written takes space on the disk ).
+
+**The light image ( -l )**
+- No recommended packages, no documentation, no manuals and only the translations of your language.
+- dropbear instead of OpenSSH, vi instead of nano.
+- The packages index isn't included : run `sudo apt update` once before installing anything.
+
+**The packages**<br />
+The packages are now listed in the folder "stock/distro" :
+- "debian_os_pkgs.lst" : the packages of both images.
+- "debian_os_pkgs_full.lst" : the packages of the full image only.
+- "debian_os_pkgs_light.lst" : the packages of the light image only.
+- "debian_os_pkgs_light_exclude.lst" : the packages never installed in the light image. Never put an essential package there !
+
+**Security**<br />
+Each Raspberry Pi generates its own SSH host keys and its own machine-id at the first boot. The published images don't share them anymore.
+
+**The kernel**
+- In "repos_lst.csv", you don't have to edit the kernel branch anymore. You can use a keyword instead of a branch name :
+  - `default` : the branch recommended by the Raspberry Pi Foundation ( the default value ).
+  - `recent` : the most recent branch whose kernel has been released and already fixed at least once.
+  - `latest` : the most recent branch, often a development version.
+  - You can still choose any branch or tag of your choice ( `rpi-6.12.y`, `v6.12`... ).
+- The keywords only work with the repository of the Raspberry Pi Foundation. The repositories are now checked with git, so they can be hosted anywhere ( GitHub, git.kernel.org... ).
+- The kernel is rebuilt automatically when the model or the architecture needs another configuration.
+- The mainline kernel ( Linus Torvalds, git.kernel.org ) can be used, but it isn't supported. You will also have to change the defconfig in "construction_cfg.csv" ( `defconfig` for arm64, `multi_v7_defconfig` for armhf ).
+
+**Other changes**
+- The Raspberry Pi 1, Zero and CM1 get an armel image. Debian armhf can't run on their CPU.
+- Only the files needed to boot are cloned from the firmware repository ( about 30 MB instead of 400 MB ).
+- `-c` alone means `all`. If the cache is empty, there is nothing to delete. If the item is unknown, you are asked what to delete.
+- More robust build : no service is started in the chroot, the image isn't touched if a step fails, the kernel modules are stripped.
 
 update 29.08.2026 : 
 The project has been partially rewritten in Python. Now, if you want to configure your Debian image, you just have to edit the csv files in the folder "stock/csv" :
@@ -22,6 +58,10 @@ The project has been partially rewritten in Python. Now, if you want to configur
 - The file "construction_cfg.csv" contains the variables required for the kernel cross-compilation.
 - The file "distro_ver.csv" contains the mandatory informations in order to build the image file.<br />
   If you have to change the distribution version, you only have to change the "ID" and the "RELEASE".
+
+update 15.10.2025 : 
+~~If you need to expand the rootfs, you can follow this guide https://mattheweaton.net/posts/how-to-enlarge-partitions-in-linux. GParted is also a good solution.~~<br />
+Not needed anymore : the root file system is expanded at the first boot ( see the update 30.11.2026 ).
 
 usage :
 ```bash
@@ -45,6 +85,7 @@ usage :
 
 usage: main.sh -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -x]
 
+Note: You can only build an image as sudo !
 ```
 examples of installations :
 ![Screenshot](./stock/img/screenshots/rpi4_ssh.jpg)
