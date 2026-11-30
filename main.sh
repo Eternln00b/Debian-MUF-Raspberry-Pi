@@ -240,7 +240,7 @@ else
         echo -en "\n[!] You chose to build a lighter image. Be aware that :\n"
         echo -en "    - the documentation, the manual pages and the translations ( except your language ) are removed.\n"
         echo -en "    - apt won't install the recommended packages anymore, even later on the Raspberry Pi.\n"
-        echo -en "    - the packages lists are removed : you will have to run 'sudo apt update' before installing anything.\n"
+        echo -en "    - the packages lists ( /var/lib/apt/lists ) are going to be removed in the image : you will have to run 'sudo apt update' before installing anything.\n"
         echo -en "    - the packages listed in debian_os_pkgs_full.lst are replaced by the ones in debian_os_pkgs_light.lst.\n"
         echo -en "    - the packages listed in debian_os_pkgs_light_exclude.lst are never installed.\n\n"
         rootfs_flavor="_light"
