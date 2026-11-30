@@ -10,6 +10,8 @@ By default, the branch recommended by the Raspberry Pi Foundation is chosen. Als
 It should be also possible to build an Ubuntu image. However, you will have to dig the code.
 A proper support for other Debian and Ubuntu based distributions is planned. 
 
+The default user is "pi" and password is "raspberry"
+
 <br clear="right">
 
 
