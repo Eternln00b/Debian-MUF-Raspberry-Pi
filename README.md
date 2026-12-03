@@ -49,9 +49,7 @@ Each Raspberry Pi generates its own SSH host keys and its own machine-id at the 
 - The mainline kernel ( Linus Torvalds, git.kernel.org ) can be used, but it isn't supported. You will also have to change the defconfig in "construction_cfg.csv" ( `defconfig` for arm64, `multi_v7_defconfig` for armhf ).
 
 **Other changes**
-- The Raspberry Pi 1, Zero and CM1 get an armel image. Debian armhf can't run on their CPU.
 - Only the files needed to boot are cloned from the firmware repository ( about 30 MB instead of 400 MB ).
-- `-c` alone means `all`. If the cache is empty, there is nothing to delete. If the item is unknown, you are asked what to delete.
 - More robust build : no service is started in the chroot, the image isn't touched if a step fails, the kernel modules are stripped.
 
 update 29.08.2026 : 
