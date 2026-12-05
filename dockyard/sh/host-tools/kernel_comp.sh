@@ -27,40 +27,43 @@ kernel_comp() {
 		if [[ -f "${kernel_src_dir}/.config" && "${kcfg_last}" != "${kcfg_now}" ]];then
 		
 			# what was built for another configuration is removed, so nothing is mixed
-			echo -en "The kernel was built for '${kcfg_last:-an unknown configuration}', it's going to be rebuilt for '${kcfg_now}'...\n"
-			make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" mrproper &> /dev/null
+			msg_warn "The kernel was built for '${kcfg_last:-an unknown configuration}', it's going to be rebuilt for '${kcfg_now}'"
+			run_cmd make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" mrproper
 		
 		fi
 		
-		echo -en "We are going to Build the kernel. It's going to take a while...\n\n"
+		msg_run "Building the kernel ( ${kcfg_now} ), it's going to take a while..."
 		rm -f "${kcfg_mark}"
 		
-		make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" "${DEF_CFG}" -j "${PROC}" &> /dev/null
+		run_cmd make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" "${DEF_CFG}" -j "${PROC}"
 		local exit_code_defcg=$?
 		
 		if [[ ${exit_code_defcg} -ne 0 ]]; then
 		
-			echo -en "The kernel configuration ${DEF_CFG} has been not found...\n"
-			echo -en "You are maybe better off to change the branch...\n\n"
+			msg_err "The kernel configuration ${DEF_CFG} has been not found, you are maybe better off to change the branch..."
 			exit
 		
 		else
 		
 			[[ "${K_CFG}" = true ]] && make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" -j "${PROC}" menuconfig
-			make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" "${K_IMG}" modules dtbs -j "${PROC}"
+			run_cmd make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" "${K_IMG}" modules dtbs -j "${PROC}"
 			local exit_code_build=$?
-			echo -en "\n"
 			
 			if [[ ${exit_code_build} -ne 0 ]]; then
 			
-				echo -en "The kernel build failed...\n\n"
+				msg_err "The kernel build failed..."
 				exit
 			
 			fi
 			
 			echo -en "${kcfg_now}" > "${kcfg_mark}"
+			msg_ok "The kernel has been built"
 		
 		fi
+	
+	else
+	
+		msg_ok "The kernel is already built for ${kcfg_now}, it's reused"
 		
 	fi
 		
@@ -87,8 +90,8 @@ kernel_install() {
 		cp "${K_IMG_P}" ${BOOT_PART}/${K_BOOT}.img
 		cd "${kernel_src_dir}"
 		
-		make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" INSTALL_MOD_PATH="${ROOT_PART}" INSTALL_MOD_STRIP=1 modules_install -j "${PROC}" &> /dev/null
-		make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" INSTALL_DTBS_PATH="${BOOT_PART}" dtbs_install -j "${PROC}" &> /dev/null
+		run_cmd make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" INSTALL_MOD_PATH="${ROOT_PART}" INSTALL_MOD_STRIP=1 modules_install -j "${PROC}"
+		run_cmd make ARCH="${K_ARCH}" CROSS_COMPILE="${CC_COMP}" INSTALL_DTBS_PATH="${BOOT_PART}" dtbs_install -j "${PROC}"
 		
 		# I'm just bored...
 		if [[ "${K_ARCH}" == "arm64" && "$(ls -1 ${dtb_bootp} | wc -l)" -gt 0 ]];then 
@@ -104,11 +107,11 @@ kernel_install() {
 		
 		fi
 		
-		echo -en "\nKernel has been installed !\n\n"
+		msg_ok "The kernel has been installed"
 	
 	else
 	
-		echo -en "The kernel looks gone.. ?\n"
+		msg_err "The kernel looks gone... ?"
 		return 1
 	
 	fi

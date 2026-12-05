@@ -6,3 +6,6 @@ images/
 
 # Python cache
 __pycache__/
+
+# build details
+build.log

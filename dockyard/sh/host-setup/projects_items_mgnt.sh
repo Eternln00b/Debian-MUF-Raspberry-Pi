@@ -4,17 +4,13 @@ raccess_items() {
 
 	local projects_itmd=$1
 	local uid=$2
+	local gid=$3
 	
 	if [[ -n "${projects_itmd}" && -d "${projects_itmd}" ]];then
 	
-		[[ "$(stat -c "%U:%G" ${project_itmd})" == "root:root" ]] && chown -R ${uid}:${uid} ${projects_itmd}
-				
-		for r in $(find ${project_itmd} -maxdepth 1 -type f -name '*.tar.gz')
-		do
-		
-			chown ${uid}:${uid} ${r}
-		
-		done
+		# everything created as root ( clones, kernel build, root file systems ) is given back to the user, at any depth
+		# only the wrong owners are changed : -h changes a symbolic link itself, not its target
+		find "${projects_itmd}" \( ! -user ${uid} -o ! -group ${gid} \) -exec chown -h ${uid}:${gid} {} + 2>/dev/null
 	
 	fi
 	
@@ -36,6 +32,24 @@ cache_clean() {
 	
 		echo -en "The cache is empty, there is nothing to delete.\n"
 		return 0
+	
+	fi
+	
+	# an interrupted build can leave files to root : they are given back to the user before anything is deleted
+	if [[ -n "$(find "${project_itmd}" ! -user $(id -u) -print -quit 2>/dev/null)" ]];then
+	
+		msg_warn "Some files of the cache still belong to root ( an interrupted build ? ), your password is needed to give them back to you"
+		sudo chown -R "$(id -u):$(id -g)" "${project_itmd}"
+		local owner_chck=$?
+		
+		if [[ ${owner_chck} -ne 0 ]];then
+		
+			msg_err "The cache can't be given back to you, nothing has been deleted..."
+			return 1
+		
+		fi
+		
+		msg_ok "The cache belongs to you again"
 	
 	fi
 	

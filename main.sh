@@ -19,6 +19,11 @@ img_work_size="4G"
 # folder where the finished images are placed ( created if it doesn't exist ). Change it to use another folder.
 img_output_dir="${BUILD_AREA}/images"
 
+# the details of the build ( debootstrap, kernel compilation, chroot scripts... ) are written here, or shown with -v
+build_log=""
+verbose=false
+
+source $WORKS/sh/host-tools/display.sh
 source $WORKS/sh/distro-fs/rootfs.sh
 source $WORKS/sh/distro-fs/distro_keyring.sh
 source $WORKS/sh/host-setup/debian_img.sh
@@ -45,7 +50,8 @@ usage() {
     echo -en "[-u] this switch update the package management system.\n\n"
     echo -en "[-x] this switch compress the image file.\n\n"
     echo -en "[-l] this switch builds a lighter image ( no documentation, no manuals, no recommended packages... ).\n\n"
-    echo -en "usage: $(basename "$0") -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -x]\n\n"
+    echo -en "[-v] this switch shows all the details of the build ( otherwise they are written in build.log ).\n\n"
+    echo -en "usage: $(basename "$0") -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]\n\n"
     echo -en 'Note: You can only build an image as sudo !\n'
     echo
     exit
@@ -60,10 +66,26 @@ usage_clear_m() {
 }
 
 
+user_items() {
+
+    # a second Ctrl+C mustn't interrupt the cleaning
+    trap '' INT TERM
+    local usr_id=$(id -u ${called_by})
+    local usr_gid=$(id -g ${called_by})
+    
+    # the cache and the log file are given back to the user who launched the project
+    raccess_items "${project_itmd}" "${usr_id}" "${usr_gid}"
+    [[ -f "${build_log}" ]] && chown ${usr_id}:${usr_gid} "${build_log}"
+
+}
+
 finish() {
 	
+    # a second Ctrl+C mustn't interrupt the cleaning ( unmounting, giving the cache back... )
+    trap '' INT TERM
     sync
     local usr_id=$(id -u ${called_by})
+    local usr_gid=$(id -g ${called_by})
     # reverse order of os_pre_build : the sub-folders first
     local mnt_dirs=("boot" "tmp" "sys" "dev/pts" "dev" "proc")
     
@@ -105,7 +127,7 @@ finish() {
     kpartx -dvs ${img_name} >/dev/null 2>&1
     rm -rf "${chrootfs}"
     py_scripts_clr
-    raccess_items ${project_itmd} ${usr_id}
+    user_items
         
     if [[ ${os_build_exec} -ne 0 || ${kernel_install_exec} -ne 0 ]];then 
         
@@ -114,7 +136,7 @@ finish() {
     elif [[ -n "$(losetup -j ${img_name})" ]];then
         
         # the image is still used by a loop device : img_fit would read a file system still in use
-        echo -en "[!] The image is still in use, its size can't be fitted to its content...\n"
+        msg_warn "The image is still in use, its size can't be fitted to its content..."
         final_debian_img
     
     else
@@ -131,7 +153,7 @@ declare arch
 declare Kernel_Ver 
 declare Kernel_cfg
 
-while getopts ":R:a:c:klux" opt; do
+while getopts ":R:a:c:kluvx" opt; do
     case ${opt} in
         R)
             rpi_model="$OPTARG"
@@ -158,6 +180,10 @@ while getopts ":R:a:c:klux" opt; do
             apt_update=true
             ;;
             
+        v)
+            verbose=true
+            ;;
+        
         x)
             img_comp=true
             ;;
@@ -255,6 +281,10 @@ else
         
     fi
     
+    # a new log file for each build
+    build_log="${BUILD_AREA}/build.log"
+    /bin/cat /dev/null > "${build_log}"
+    
     apt_pkgs_chck ${apt_update}
     py_mod_chck
 
@@ -264,6 +294,9 @@ else
     
     distro_validation.py --distrov "${csv_fd}/distro_ver.csv" --dsetup "${dist_setup}"
     source "${dist_setup}"
+    
+    # if the build stops before "trap finish EXIT" ( a clone fails, Ctrl+C... ), the cache is still given back to the user
+    trap user_items EXIT
     
     repos_harvest.py --repolst "${csv_fd}/repos_lst.csv" --clonedrdir "${repos_dir}" --listdrf "${tmp_lst_cr}"
     works_layout.py --buildcfg "${csv_fd}/construction_cfg.csv" --raspberry "${rpi_model}" --architecture "${arch}" --chrootsd "${WORKS}/sh/scripts" \
@@ -298,7 +331,7 @@ else
     boot_size=$(boot_size_calc "${linux_crep}" "${KDEV_ARCH}" "${KERNEL_IMG}" "${firmware_crep}")
     boot_size_chck=$?
     [[ ${boot_size_chck} -ne 0 ]] && exit
-    echo -en "The boot partition will be ${boot_size}B.\n"
+    msg_ok "The boot partition will be ${boot_size}B"
     
     # temporary size : the image is reduced to its content at the end ( img_fit )
     os_pre_build "${boot_size}" "${img_work_size}" "${chrootfs}" "${img_name}" "${rootfs_targz}" "${RELEASE}"
@@ -313,7 +346,7 @@ else
         
     else
         
-        echo -en "We can't build the image... \n"
+        msg_err "We can't build the image..."
     
     fi
 

@@ -8,12 +8,12 @@ deb_pkg_listing() {
 	
 	if [[ -z ${distro_ID} ]];then
 	
-		echo -en "I need the Debian ID in order to continue...\n\n"
+		msg_err "I need the Debian ID in order to continue..."
 		return 1
 	
 	elif [[ -z ${deb_basef} || ! -f ${deb_basef} ]];then
 	
-		echo -en "I need the base packages list in order to continue...\n\n"
+		msg_err "I need the base packages list in order to continue..."
 		return 1
 		
 	else
@@ -95,8 +95,7 @@ distro_rootfs() {
 
 		local tmp_rootfs="/mnt/rootfs_deb"
 		
-		echo -en "We have to write and compress the root file system ${targz_fpath##*/}\n"
-		echo -en "It's going to take a while...\n\n"
+		msg_run "Building the root file system ${targz_fpath##*/}, it's going to take a while..."
 
 		# a previous build could have left something behind
 		for mnt_left in $(awk -v rootfs_dir="${tmp_rootfs}/" 'index($2, rootfs_dir) == 1 {print $2}' /proc/mounts | sort -r)
@@ -109,19 +108,19 @@ distro_rootfs() {
 		rm -rf "${tmp_rootfs}"
 		mkdir -p "${tmp_rootfs}"
 		[[ ${arch} == "aarch64" ]] && arch="arm64"
-		debootstrap --keyring="${keyr}" --include=ca-certificates --include="${os_inst_pkgs}" ${deb_excl} --arch="${arch}" "${rel}" "${tmp_rootfs}" "${apt_url}/" >/dev/null 2>&1
+		run_cmd debootstrap --keyring="${keyr}" --include=ca-certificates --include="${os_inst_pkgs}" ${deb_excl} --arch="${arch}" "${rel}" "${tmp_rootfs}" "${apt_url}/"
 		local exit_code_deb=$?
 		
 		if [[ ${exit_code_deb} -ne 0 ]]; then
 		
-			echo -en "${distro} ${rel} seems not supported for the ${arch} architecture...\n"
-			echo -en "You have to change the release and the distro id variables...\n\n"
+			msg_err "${distro} ${rel} seems not supported for the ${arch} architecture, you have to change the release and the distro id variables..."
 			
 		
 		else
 		
-			tar --xform s:'^./':: --exclude="lost+found" --exclude="debootstrap" -zcf "${targz_fpath}" -C "${tmp_rootfs}" .
+			run_cmd tar --xform s:'^./':: --exclude="lost+found" --exclude="debootstrap" -zcf "${targz_fpath}" -C "${tmp_rootfs}" .
 			chown -R ${u_id}:${u_id} "${targz_fpath}"
+			msg_ok "The root file system ${targz_fpath##*/} is ready"
 					
 		fi
 		
@@ -134,6 +133,10 @@ distro_rootfs() {
 		
 		rm -rf "${tmp_rootfs}"
 		[[ ${exit_code_deb} -ne 0 ]] && exit
+	
+	else
+	
+		msg_ok "The root file system ${targz_fpath##*/} is reused from the cache"
 				
 	fi
 			
@@ -155,12 +158,12 @@ boot_size_calc() {
 	
 	if [[ -z "${K_IMG_P}" ]];then
 	
-		echo -en "I can't find the kernel image to compute the size of the boot partition...\n" >&2
+		msg_err "I can't find the kernel image to compute the size of the boot partition..."
 		return 1
 	
 	elif [[ ! -d "${firmware_precomp}" ]];then
 	
-		echo -en "I can't find the firmware to compute the size of the boot partition...\n" >&2
+		msg_err "I can't find the firmware to compute the size of the boot partition..."
 		return 1
 	
 	else
@@ -198,7 +201,7 @@ os_pre_build() {
 	local mnt_dirs=("proc" "dev" "dev/pts" "sys" "tmp")
 
 	[[ ! -d ${mnt_rootfs} ]] && mkdir -p ${mnt_rootfs}
-	echo -en "We are going to build the Debian ${dist_name} OS image !\n"
+	msg_run "Building the Debian ${dist_name} image..."
 
 	qemu-img create -f raw ${img_name} ${img_size} > /dev/null 
 	(echo "n"; echo "p"; echo "1"; echo "2048"; echo "+${boot_size}"; echo "n"; echo "p"; echo "2"; echo ""; echo ""; 
@@ -253,17 +256,17 @@ os_build() {
 
 	if [[ ${rootfs_chck} -ne 0 ]];then
 
-		echo -en "The root file system isn't mounted on ${mnt_rootfs}...\n"
+		msg_err "The root file system isn't mounted on ${mnt_rootfs}..."
 		return 1
 	
 	elif [[ ${bootfs_chck} -ne 0 ]];then
 		
-		echo -en "The boot partition isn't mounted on ${mnt_bootfs}...\n"
+		msg_err "The boot partition isn't mounted on ${mnt_bootfs}..."
 		return 1
 
 	elif [[ ! -d "${firmware_precomp}" ]];then
 	
-		echo -en "The firmware folder is missing...\n" 
+		msg_err "The firmware folder is missing..."
 		return 1
 	
 	else
@@ -273,7 +276,7 @@ os_build() {
 		
 		if [[ ! -f ${firmware_precomp}/bootcode.bin ]];then
 		
-			echo -en "The bootcode ${firmware_precomp}/bootcode.bin is missing...\n"
+			msg_err "The bootcode ${firmware_precomp}/bootcode.bin is missing..."
 			return 1
 		
 		else
@@ -296,12 +299,13 @@ os_build() {
 		for chrt_script in $(find "${dev_scripts}" -maxdepth 1 -name "*.sh" | sort -V)
 		do
 	
-			chroot "${mnt_rootfs}" "${chrt_script}"
+			msg_run "Running the chroot script ${chrt_script##*/}..."
+			run_cmd chroot "${mnt_rootfs}" "${chrt_script}"
 			exit_code=$?
 		
 			if [[ ${exit_code} -ne 0 ]]; then
 		
-				echo -en "There's an issue with the chroot script ${chrt_script}...\n"
+				msg_err "There's an issue with the chroot script ${chrt_script##*/}..."
 				return 1
 		
 			fi
