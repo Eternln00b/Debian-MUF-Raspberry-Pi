@@ -296,7 +296,12 @@ os_build() {
 		[[ ${rpi_arch} == "armhf" || ${rpi_arch} == "armel" ]] && rpi_arch="arm"
 		cp $(which qemu-${rpi_arch}-static) ${mnt_rootfs}/usr/bin/
 		
-		for chrt_script in $(find "${dev_scripts}" -maxdepth 1 -name "*.sh" | sort -V)
+		# the cleaning script always runs last, whatever the names of the other scripts
+		local cleanup_script="${dev_scripts}/99_stp_os_cleanup.sh"
+		local chrt_scripts=$(find "${dev_scripts}" -maxdepth 1 -name "*.sh" ! -name "${cleanup_script##*/}" | sort -V)
+		[[ -f "${cleanup_script}" ]] && chrt_scripts="${chrt_scripts} ${cleanup_script}"
+		
+		for chrt_script in ${chrt_scripts}
 		do
 	
 			msg_run "Running the chroot script ${chrt_script##*/}..."

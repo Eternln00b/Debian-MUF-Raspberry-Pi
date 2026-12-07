@@ -28,7 +28,10 @@ cache_clean() {
 	
 	fi
 	
-	if [[ -z "${rootfs_cache}" && -z "${repos_cache}" ]];then
+	# an image left by an interrupted build counts too
+	local img_left=$(find "${project_itmd}" -maxdepth 1 -type f -name '*.img*' 2>/dev/null)
+	
+	if [[ -z "${rootfs_cache}" && -z "${repos_cache}" && -z "${img_left}" ]];then
 	
 		echo -en "The cache is empty, there is nothing to delete.\n"
 		return 0

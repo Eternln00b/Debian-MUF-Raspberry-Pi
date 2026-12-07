@@ -104,13 +104,14 @@ final_debian_img() {
     if [[ ${img_comp} = true ]];then
     
         msg_run "Compressing the image ${img_file}..."
-        run_cmd xz -T $(nproc) -k -e --best ${img_name}
+        # xz uses at most half of the RAM : it uses less threads instead of saturating the machine
+        run_cmd xz -T $(nproc) --memlimit-compress=50% -k -e --best ${img_name}
         local tcomp=$?
         
         if [[ ${tcomp} -ne 0 ]];then
             
             msg_warn "The compression failed with several threads, it's going to take some time with only one..."
-            run_cmd xz -k --best ${img_name}
+            run_cmd xz --memlimit-compress=50% -k --best ${img_name}
 		
         fi
         
