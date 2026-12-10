@@ -73,6 +73,9 @@ user_items() {
     local usr_id=$(id -u ${called_by})
     local usr_gid=$(id -g ${called_by})
     
+    # the python scripts copied in /tmp are removed
+    py_scripts_clr "${WORKS}/py"
+    
     # the cache and the log file are given back to the user who launched the project
     raccess_items "${project_itmd}" "${usr_id}" "${usr_gid}"
     [[ -f "${build_log}" ]] && chown ${usr_id}:${usr_gid} "${build_log}"
@@ -126,7 +129,6 @@ finish() {
     sync
     kpartx -dvs ${img_name} >/dev/null 2>&1
     rm -rf "${chrootfs}"
-    py_scripts_clr
     user_items
         
     if [[ ${os_build_exec} -ne 0 || ${kernel_install_exec} -ne 0 ]];then 
@@ -290,24 +292,58 @@ else
 
     py_funct_init "${WORKS}/py"
     
-    rpi_selected "${rpi_model}" "${arch}"
-    
-    distro_validation.py --distrov "${csv_fd}/distro_ver.csv" --dsetup "${dist_setup}"
-    source "${dist_setup}"
-    
     # if the build stops before "trap finish EXIT" ( a clone fails, Ctrl+C... ), the cache is still given back to the user
     trap user_items EXIT
     
+    rpi_selected "${rpi_model}" "${arch}"
+    
+    distro_validation.py --distrov "${csv_fd}/distro_ver.csv" --dsetup "${dist_setup}"
+    py_chck=$?
+    
+    if [[ ${py_chck} -ne 0 ]];then
+    
+        msg_err "The distribution settings aren't valid, the build stops here..."
+        exit
+    
+    fi
+    
+    source "${dist_setup}"
+    
     repos_harvest.py --repolst "${csv_fd}/repos_lst.csv" --clonedrdir "${repos_dir}" --listdrf "${tmp_lst_cr}"
+    py_chck=$?
+    
+    if [[ ${py_chck} -ne 0 ]];then
+    
+        msg_err "The repositories can't be checked or cloned, the build stops here..."
+        exit
+    
+    fi
+    
     works_layout.py --buildcfg "${csv_fd}/construction_cfg.csv" --raspberry "${rpi_model}" --architecture "${arch}" --chrootsd "${WORKS}/sh/scripts" \
                     --usrchroots "${ITEMS}/distro/usr_settings" --targzrootfs "${project_itmd}/${DIST}-${ID}_${arch}${rootfs_flavor}.tar.gz" \
                     --imgfile "${project_itmd}/${DIST}-${RELEASE}-${rpi_model}-${arch}.img" --tmpclonedrlf "${tmp_lst_cr}" --shellvarsf "${works_lfh}"
+    py_chck=$?
+    
+    if [[ ${py_chck} -ne 0 ]];then
+    
+        msg_err "The build settings aren't valid, the build stops here..."
+        exit
+    
+    fi
     
     sed -e 's|[\x2B]|_Plus|g' -i "${works_lfh}"
     source "${works_lfh}"
     
     works_chroot_layout.py --usrchroots "${chroot_usr}" --shellvarsf "${works_lfc}" --apturl "${APT_URL}" --urlsec "${APT_URL_SEC}" \
                            --kerneln "${KERNEL}"
+    py_chck=$?
+    
+    if [[ ${py_chck} -ne 0 ]];then
+    
+        msg_err "The chroot settings aren't valid, the build stops here..."
+        exit
+    
+    fi
     
     echo -en "img_light=${img_light}\n" | dd conv=notrunc oflag=append of=${works_lfc} >/dev/null 2>&1
 

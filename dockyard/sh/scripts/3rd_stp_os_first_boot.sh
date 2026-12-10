@@ -182,3 +182,128 @@ WantedBy=multi-user.target
 sshkeys_unit
 
 systemctl enable ssh_host_keys.service >/dev/null 2>&1
+
+firstlogin_script="/usr/local/sbin/first_login.sh"
+firstlogin_hook="/etc/profile.d/first_login.sh"
+firstlogin_sudo="/etc/sudoers.d/first_login"
+
+echo -en "\nNew credentials will be asked at the first login...\n"
+
+# the default user name is written in the script, the rest is written as it is ( quoted delimiter )
+/bin/cat /dev/null > ${firstlogin_script}
+echo -en "#!/bin/bash\n\ndefault_user='${user}'\n" >> ${firstlogin_script}
+/bin/cat <<'first_login' >> ${firstlogin_script}
+new_user=""
+user_created=false
+
+cancel_login() {
+
+	echo -en "\n\nSkipped : the default credentials are kept, you will be asked again at the next login.\n\n"
+	[[ ${user_created} = true ]] && userdel -r "${new_user}" >/dev/null 2>&1
+	exit 1
+
+}
+
+trap cancel_login INT
+
+echo -en "\nWelcome !\n\n"
+echo -en "For your security, choose a new user name and a new password.\n"
+echo -en "If everything goes well, the default user '${default_user}' will be removed.\n"
+echo -en "Press Ctrl+C to skip : you will be asked again at the next login.\n\n"
+
+read -r -p "New user name : " new_user
+
+if [[ ! "${new_user}" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]];then
+
+	echo -en "\n'${new_user}' isn't a valid user name ( lowercase letters, digits, - and _ ).\n"
+	cancel_login
+
+elif [[ $(id "${new_user}" >/dev/null 2>&1; echo $?) -eq 0 ]];then
+
+	echo -en "\nThe user '${new_user}' already exists.\n"
+	cancel_login
+
+fi
+
+read -r -s -p "New password : " new_pass
+echo
+read -r -s -p "Confirm the password : " new_pass_chck
+echo
+
+if [[ -z "${new_pass}" || "${new_pass}" != "${new_pass_chck}" ]];then
+
+	echo -en "\nThe passwords are empty or don't match.\n"
+	cancel_login
+
+fi
+
+# the new user gets its own group ( -U ) and the same other groups as the default user ( sudo... ), otherwise the administration would be lost
+usr_groups=$(id -nG "${default_user}" | tr ' ' '\n' | grep -vx "${default_user}" | paste -sd, -)
+useradd -U -s /bin/bash -m -G "${usr_groups}" "${new_user}"
+useradd_chck=$?
+
+if [[ ${useradd_chck} -ne 0 ]];then
+
+	echo -en "\nThe user '${new_user}' can't be created.\n"
+	cancel_login
+
+fi
+
+user_created=true
+chpasswd_chck=$(echo "${new_user}:${new_pass}" | chpasswd >/dev/null 2>&1; echo $?)
+pass_status=$(passwd -S "${new_user}" | awk '{print $2}')
+
+if [[ ${chpasswd_chck} -ne 0 || "${pass_status}" != "P" ]];then
+
+	echo -en "\nThe password of '${new_user}' can't be set.\n"
+	cancel_login
+
+fi
+
+# the settings of the default user ( .bashrc ) are kept
+[[ -f "/home/${default_user}/.bashrc" ]] && cp "/home/${default_user}/.bashrc" "/home/${new_user}/.bashrc"
+chown "${new_user}:${new_user}" "/home/${new_user}/.bashrc" 2>/dev/null
+
+# the default user is locked now ( password and account ), it's removed at the next boot : it can't be removed while logged in
+usermod -L -e 1 "${default_user}"
+
+/bin/cat /dev/null > /etc/systemd/system/remove_default_user.service
+/bin/cat <<remove_unit >> /etc/systemd/system/remove_default_user.service
+[Unit]
+Description=Remove the default user of the image
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'userdel -r ${default_user}; getent group ${default_user} >/dev/null && groupdel ${default_user}; systemctl disable remove_default_user.service; rm -f /etc/systemd/system/remove_default_user.service; systemctl daemon-reload'
+
+[Install]
+WantedBy=multi-user.target
+remove_unit
+
+systemctl daemon-reload
+systemctl enable remove_default_user.service >/dev/null 2>&1
+
+# the job is done : the first login files are removed
+rm -f /etc/profile.d/first_login.sh /etc/sudoers.d/first_login /usr/local/sbin/first_login.sh
+
+echo -en "\nDone ! Log out, then log in again as '${new_user}'.\n"
+echo -en "The default user '${default_user}' is locked, it will be removed with its group at the next boot.\n\n"
+first_login
+
+chmod 755 ${firstlogin_script}
+
+# /etc/profile.d is also read by sh : this file uses the POSIX syntax ( [ ] instead of [[ ]] )
+/bin/cat /dev/null > ${firstlogin_hook}
+/bin/cat <<first_login_hook >> ${firstlogin_hook}
+# first login : new credentials are asked, only to the default user in an interactive terminal
+if [ -t 0 ] && [ "\$(id -un)" = "${user}" ] && [ -x ${firstlogin_script} ]; then
+
+	sudo ${firstlogin_script}
+
+fi
+first_login_hook
+
+# the default user can run this script as root without typing his password again
+/bin/cat /dev/null > ${firstlogin_sudo}
+echo -en "${user} ALL=(root) NOPASSWD: ${firstlogin_script}\n" >> ${firstlogin_sudo}
+chmod 440 ${firstlogin_sudo}

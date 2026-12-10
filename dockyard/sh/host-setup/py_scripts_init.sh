@@ -10,7 +10,7 @@ py_funct_init() {
 	
 		cp "${s}" "/tmp/${s##*/}"
 		chmod +x "/tmp/${s##*/}"
-		ln -s "/tmp/${s##*/}" "${dest}/${s##*/}"
+		ln -sf "/tmp/${s##*/}" "${dest}/${s##*/}"
 	
 	done
 
@@ -18,19 +18,15 @@ py_funct_init() {
 
 py_scripts_clr() {
 
+	local py_scriptsd=$1
 	local syml_dir="/usr/local/sbin"
 
-	for s in $(find -L "${syml_dir}" -xtype l -name '*.py')
+	# only the scripts of the project are removed, the other python files of /tmp aren't touched
+	for s in $(find ${py_scriptsd} -type f -name '*.py')
 	do
 	
-		unlink "${syml_dir}/${s##*/}"
-	
-	done
-	
-	for p in $(find /tmp -type f -name '*.py')
-	do
-	
-		rm "${p}" 
+		[[ -L "${syml_dir}/${s##*/}" ]] && unlink "${syml_dir}/${s##*/}"
+		rm -f "/tmp/${s##*/}"
 	
 	done
 	
