@@ -18,7 +18,7 @@ update 11.12.2026 :
 
 The default credentials are still "pi" for the user and "raspberry" for the password. But from now, you have to change it at first boot.
 <br />
-By SSH you have to use the default credentials :
+<br />By SSH you have to use the default credentials :
 ![Screenshot](./stock/img/screenshots/ssh_screen.jpg)
 
 It's passwordless by screen.
