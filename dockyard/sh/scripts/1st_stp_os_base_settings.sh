@@ -95,8 +95,11 @@ ln -sf /usr/share/zoneinfo/"${timezone}" /etc/localtime
 dpkg-reconfigure --frontend=noninteractive tzdata >/dev/null 2>&1
 echo -en "\nThe Timezone has been set...\n"
 
-echo -en "\nadding the sudo user : ${user}\n"
-useradd -s /bin/bash -G sudo,adm,netdev,www-data -m "${user}"
+# the default user gets the uid 1001 : the uid 1000 ( the first user of a Linux system ) is kept for the user created at the first login ( 3rd_stp_os_first_boot.sh )
+default_uid=1001
+
+echo -en "\nadding the sudo user : ${user} ( uid ${default_uid} )\n"
+useradd -u ${default_uid} -U -s /bin/bash -G sudo,adm,netdev,www-data -m "${user}"
 echo "${user}:${password}" | chpasswd
 sed -e 's|#force_color_prompt=yes|force_color_prompt=yes|g' -i "${bashrc_usr}"
 

@@ -186,12 +186,15 @@ systemctl enable ssh_host_keys.service >/dev/null 2>&1
 firstlogin_script="/usr/local/sbin/first_login.sh"
 firstlogin_hook="/etc/profile.d/first_login.sh"
 firstlogin_sudo="/etc/sudoers.d/first_login"
+autologin_conf="/etc/systemd/system/getty@tty1.service.d/autologin.conf"
+# the uid of the new user ( the default user has the uid 1001, see 1st_stp_os_base_settings.sh )
+first_uid=1000
 
 echo -en "\nNew credentials will be asked at the first login...\n"
 
-# the default user name is written in the script, the rest is written as it is ( quoted delimiter )
+# the variables are written in the script, the rest is written as it is ( quoted delimiter )
 /bin/cat /dev/null > ${firstlogin_script}
-echo -en "#!/bin/bash\n\ndefault_user='${user}'\n" >> ${firstlogin_script}
+echo -en "#!/bin/bash\n\ndefault_user='${user}'\nnew_uid=${first_uid}\nautologin_conf='${autologin_conf}'\n" >> ${firstlogin_script}
 /bin/cat <<'first_login' >> ${firstlogin_script}
 new_user=""
 user_created=false
@@ -237,9 +240,23 @@ if [[ -z "${new_pass}" || "${new_pass}" != "${new_pass_chck}" ]];then
 
 fi
 
+# the new user gets the uid 1000 ( the first user of a Linux system ) if it's free, its group gets the same id
+uid_opt=""
+uid_chck=$(getent passwd "${new_uid}" >/dev/null 2>&1; echo $?)
+
+if [[ ${uid_chck} -ne 0 ]];then
+
+	uid_opt="-u ${new_uid}"
+
+else
+
+	echo -en "\nThe uid ${new_uid} is already used : '${new_user}' gets the next free uid.\n"
+
+fi
+
 # the new user gets its own group ( -U ) and the same other groups as the default user ( sudo... ), otherwise the administration would be lost
 usr_groups=$(id -nG "${default_user}" | tr ' ' '\n' | grep -vx "${default_user}" | paste -sd, -)
-useradd -U -s /bin/bash -m -G "${usr_groups}" "${new_user}"
+useradd ${uid_opt} -U -s /bin/bash -m -G "${usr_groups}" "${new_user}"
 useradd_chck=$?
 
 if [[ ${useradd_chck} -ne 0 ]];then
@@ -280,14 +297,19 @@ ExecStart=/bin/bash -c 'userdel -r ${default_user}; getent group ${default_user}
 WantedBy=multi-user.target
 remove_unit
 
+# the screen ( tty1 ) asks the password again from now on
+rm -f "${autologin_conf}"
+rmdir --ignore-fail-on-non-empty "${autologin_conf%/*}" 2>/dev/null
+
 systemctl daemon-reload
 systemctl enable remove_default_user.service >/dev/null 2>&1
 
 # the job is done : the first login files are removed
 rm -f /etc/profile.d/first_login.sh /etc/sudoers.d/first_login /usr/local/sbin/first_login.sh
 
-echo -en "\nDone ! Log out, then log in again as '${new_user}'.\n"
-echo -en "The default user '${default_user}' is locked, it will be removed with its group at the next boot.\n\n"
+echo -en "\nDone ! Log out, then log in again as '${new_user}' ( uid $(id -u "${new_user}") ).\n"
+echo -en "The default user '${default_user}' is locked, it will be removed with its group at the next boot.\n"
+echo -en "The screen isn't logged in automatically anymore.\n\n"
 first_login
 
 chmod 755 ${firstlogin_script}
@@ -307,3 +329,15 @@ first_login_hook
 /bin/cat /dev/null > ${firstlogin_sudo}
 echo -en "${user} ALL=(root) NOPASSWD: ${firstlogin_script}\n" >> ${firstlogin_sudo}
 chmod 440 ${firstlogin_sudo}
+
+echo -en "\nThe default user will be logged in automatically on the screen until new credentials are chosen...\n"
+
+# only the screen ( tty1 ) logs in without password : SSH and the serial console still ask the default password
+# this file is removed by first_login.sh when the new credentials are created
+mkdir -p ${autologin_conf%/*}
+/bin/cat /dev/null > ${autologin_conf}
+/bin/cat <<autologin_unit >> ${autologin_conf}
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin ${user} --noclear %I \$TERM
+autologin_unit
