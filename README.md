@@ -10,7 +10,7 @@ By default, the branch recommended by the Raspberry Pi Foundation is chosen. Als
 It should be also possible to build an Ubuntu image. However, you will have to dig the code.
 A proper support for other Debian and Ubuntu based distributions is planned. 
 
-The default user is "pi" and password is "raspberry"
+**The default user is "pi" and password is "raspberry"**
 
 <br clear="right">
 
@@ -23,7 +23,7 @@ Once your credentials are set, the OS reboot itself within 10 seconds :
 
 update 11.12.2026 : 
 
-The default credentials are still "pi" for the user and "raspberry" for the password. But from now, you have to change it at first boot.
+The default credentials are still **"pi" for the user and "raspberry" for the password**. But from now, you have to change it at first boot.
 <br />
 <br />By SSH you have to use the default credentials :
 ![Screenshot](./stock/img/screenshots/ssh_screen.jpg)
