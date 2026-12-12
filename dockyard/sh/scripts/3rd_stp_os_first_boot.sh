@@ -124,6 +124,16 @@ echo -en "\nThe SSH host keys will be generated at the first boot...\n"
 /bin/cat <<'ssh_host_keys' >> ${sshkeys_script}
 #!/bin/bash
 
+process_ends() {
+
+	echo -en "The SSH host keys have been generated !\n"
+	# the job is done : the service and this script are removed
+	systemctl disable ssh_host_keys.service
+	rm -f /etc/systemd/system/ssh_host_keys.service /usr/local/sbin/ssh_host_keys.sh
+	systemctl daemon-reload	
+
+}
+
 # if a step fails, the script stops and the service stays enabled : it will try again at the next boot
 set -e
 
@@ -132,11 +142,9 @@ if [[ -x /usr/sbin/sshd ]];then
 
 	echo -en "Generating the OpenSSH host keys...\n"
 	ssh-keygen -A
+	process_ends
 
-fi
-
-# dropbear ( light image ) : one host key per type
-if [[ -n "$(command -v dropbearkey)" ]];then
+elif [[ -n "$(command -v dropbearkey)" ]];then
 
 	mkdir -p /etc/dropbear
 
@@ -153,15 +161,14 @@ if [[ -n "$(command -v dropbearkey)" ]];then
 		fi
 
 	done
+	process_ends
+
+else
+
+	echo -en "The ssh server looks not installed...\n"
 
 fi
 
-echo -en "The SSH host keys have been generated !\n"
-
-# the job is done : the service and this script are removed
-systemctl disable ssh_host_keys.service
-rm -f /etc/systemd/system/ssh_host_keys.service /usr/local/sbin/ssh_host_keys.sh
-systemctl daemon-reload
 ssh_host_keys
 
 chmod +x ${sshkeys_script}
@@ -226,31 +233,35 @@ elif [[ $(id "${new_user}" >/dev/null 2>&1; echo $?) -eq 0 ]];then
 	echo -en "\nThe user '${new_user}' already exists.\n"
 	cancel_login
 
-fi
-
-read -r -s -p "New password : " new_pass
-echo
-read -r -s -p "Confirm the password : " new_pass_chck
-echo
-
-if [[ -z "${new_pass}" || "${new_pass}" != "${new_pass_chck}" ]];then
-
-	echo -en "\nThe passwords are empty or don't match.\n"
-	cancel_login
-
-fi
-
-# the new user gets the uid 1000 ( the first user of a Linux system ) if it's free, its group gets the same id
-uid_opt=""
-uid_chck=$(getent passwd "${new_uid}" >/dev/null 2>&1; echo $?)
-
-if [[ ${uid_chck} -ne 0 ]];then
-
-	uid_opt="-u ${new_uid}"
-
 else
 
-	echo -en "\nThe uid ${new_uid} is already used : '${new_user}' gets the next free uid.\n"
+	read -r -s -p "New password : " new_pass
+	echo
+	read -r -s -p "Confirm the password : " new_pass_chck
+	echo
+
+	if [[ -z "${new_pass}" || "${new_pass}" != "${new_pass_chck}" ]];then
+
+		echo -en "\nThe passwords are empty or don't match.\n"
+		cancel_login
+
+	else
+
+		# the new user gets the uid 1000 ( the first user of a Linux system ) if it's free, its group gets the same id
+		uid_opt=""
+		uid_chck=$(getent passwd "${new_uid}" >/dev/null 2>&1; echo $?)
+
+		if [[ ${uid_chck} -ne 0 ]];then
+
+			uid_opt="-u ${new_uid}"
+
+		else
+
+			echo -en "\nThe uid ${new_uid} is already used : '${new_user}' gets the next free uid.\n"
+
+		fi
+
+	fi
 
 fi
 
@@ -264,25 +275,31 @@ if [[ ${useradd_chck} -ne 0 ]];then
 	echo -en "\nThe user '${new_user}' can't be created.\n"
 	cancel_login
 
+else
+
+	user_created=true
+	chpasswd_chck=$(echo "${new_user}:${new_pass}" | chpasswd >/dev/null 2>&1; echo $?)
+	pass_status=$(passwd -S "${new_user}" | awk '{print $2}')
+
+	if [[ ${chpasswd_chck} -ne 0 || "${pass_status}" != "P" ]];then
+
+		echo -en "\nThe password of '${new_user}' can't be set.\n"
+		cancel_login
+
+	fi
+
+	# the settings of the default user ( .bashrc ) are kept
+	if [[ -f "/home/${default_user}/.bashrc" ]];then
+	
+		cp "/home/${default_user}/.bashrc" "/home/${new_user}/.bashrc"
+		chown "${new_user}:${new_user}" "/home/${new_user}/.bashrc" 2>/dev/null
+
+	fi
+
+	# the default user is locked now ( password and account ), it's removed at the next boot : it can't be removed while logged in
+	usermod -L -e 1 "${default_user}"
+
 fi
-
-user_created=true
-chpasswd_chck=$(echo "${new_user}:${new_pass}" | chpasswd >/dev/null 2>&1; echo $?)
-pass_status=$(passwd -S "${new_user}" | awk '{print $2}')
-
-if [[ ${chpasswd_chck} -ne 0 || "${pass_status}" != "P" ]];then
-
-	echo -en "\nThe password of '${new_user}' can't be set.\n"
-	cancel_login
-
-fi
-
-# the settings of the default user ( .bashrc ) are kept
-[[ -f "/home/${default_user}/.bashrc" ]] && cp "/home/${default_user}/.bashrc" "/home/${new_user}/.bashrc"
-chown "${new_user}:${new_user}" "/home/${new_user}/.bashrc" 2>/dev/null
-
-# the default user is locked now ( password and account ), it's removed at the next boot : it can't be removed while logged in
-usermod -L -e 1 "${default_user}"
 
 /bin/cat /dev/null > /etc/systemd/system/remove_default_user.service
 /bin/cat <<remove_unit >> /etc/systemd/system/remove_default_user.service
