@@ -288,6 +288,10 @@ else
 
 	fi
 
+	# the new credentials are ready : from now on, Ctrl+C is ignored, the end of the job can't be interrupted
+	# ( cancel_login would remove the new user while the default user is already locked )
+	trap '' INT
+
 	# the settings of the default user ( .bashrc ) are kept
 	if [[ -f "/home/${default_user}/.bashrc" ]];then
 	
@@ -324,9 +328,21 @@ systemctl enable remove_default_user.service >/dev/null 2>&1
 # the job is done : the first login files are removed
 rm -f /etc/profile.d/first_login.sh /etc/sudoers.d/first_login /usr/local/sbin/first_login.sh
 
-echo -en "\nDone ! Log out, then log in again as '${new_user}' ( uid $(id -u "${new_user}") ).\n"
+echo -en "\nDone ! After the restart, log in as '${new_user}' ( uid $(id -u "${new_user}") ).\n"
 echo -en "The default user '${default_user}' is locked, it will be removed with its group at the next boot.\n"
 echo -en "The screen isn't logged in automatically anymore.\n\n"
+
+# nothing more to do in this session : the Raspberry Pi restarts, the default user is removed at the boot
+read -r -t 10 -p "The Raspberry Pi restarts in 10 seconds ( press Enter to restart now )... "
+echo
+systemctl reboot
+reboot_chck=$?
+
+if [[ ${reboot_chck} -ne 0 ]];then
+
+	echo -en "\nThe Raspberry Pi can't restart by itself : restart it with 'sudo reboot'.\n\n"
+
+fi
 first_login
 
 chmod 755 ${firstlogin_script}

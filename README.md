@@ -14,6 +14,13 @@ The default user is "pi" and password is "raspberry"
 
 <br clear="right">
 
+update 12.12.2026 :
+
+Once your credentials are set, the OS reboot itself within 10 seconds : 
+<br />
+![Screenshot](./stock/img/screenshots/ssh_restarts.jpg)
+
+
 update 11.12.2026 : 
 
 The default credentials are still "pi" for the user and "raspberry" for the password. But from now, you have to change it at first boot.
