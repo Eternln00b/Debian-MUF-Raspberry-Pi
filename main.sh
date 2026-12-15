@@ -216,7 +216,18 @@ shift $((OPTIND -1))
 if [[ $(id -u) -ne 0 ]]; then
 
     if [[ ${clean_req} = true ]];then
-     
+        
+        # the cache can't be cleaned while a build uses it
+        build_lock
+        lock_chck=$?
+        
+        if [[ ${lock_chck} -ne 0 ]];then
+        
+            msg_err "A build is running, the cache can't be cleaned now..."
+            exit
+        
+        fi
+        
         cache_clean "${to_rm}"
     
     else
@@ -281,6 +292,17 @@ else
         
         fi
         
+    fi
+    
+    # only one build at a time : checked before the log file is emptied, it could be the log of the running build
+    build_lock
+    lock_chck=$?
+    
+    if [[ ${lock_chck} -ne 0 ]];then
+    
+        msg_err "A build is already running, wait for its end before starting another one..."
+        exit
+    
     fi
     
     # a new log file for each build

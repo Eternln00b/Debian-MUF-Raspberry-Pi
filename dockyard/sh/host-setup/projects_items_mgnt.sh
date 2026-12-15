@@ -16,6 +16,35 @@ raccess_items() {
 	
 }
 
+build_lock() {
+
+	# only one build at a time, for all the copies of the project : the chroot is mounted on fixed paths ( /mnt/... ) and the cache is shared
+	# the lock is released by itself when the process ends, even after a crash or a Ctrl+C ( the file descriptor 9 is closed )
+	local lock_file="/run/lock/debian-muf-rpi.lock"
+	
+	if [[ -e "${lock_file}" ]];then
+	
+		# the file can belong to another user ( a build as root, a cleaning as user ) : reading it is enough to lock it
+		exec 9<"${lock_file}"
+	
+	else
+	
+		exec 9>>"${lock_file}"
+		chmod 644 "${lock_file}" 2>/dev/null
+	
+	fi
+	
+	flock -n 9
+	local lock_chck=$?
+	
+	if [[ ${lock_chck} -ne 0 ]];then
+	
+		return 1
+	
+	fi
+
+}
+
 cache_clean() {
 
 	local cache_item=$1
