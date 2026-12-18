@@ -9,3 +9,6 @@ __pycache__/
 
 # build details
 build.log
+
+# Build settings
+stock/distro/usr_settings

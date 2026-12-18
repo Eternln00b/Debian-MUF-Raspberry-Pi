@@ -309,6 +309,26 @@ else
     # a new log file for each build
     build_log="${BUILD_AREA}/build.log"
     /bin/cat /dev/null > "${build_log}"
+
+    # the settings of the user ( usr_settings ) aren't in the repo : they are created from the default ones ( usr_settings.default )
+    # it's done at every launch of main.sh, even without option : the user can edit usr_settings before his first build
+    # usr_settings.default is never edited by the project, usr_settings is ignored by git ( .gitignore )
+    if [[ ! -f "${ITEMS}/distro/usr_settings" ]];then
+
+        if [[ ! -f "${ITEMS}/distro/usr_settings.default" ]];then
+    
+            msg_err "The settings ${ITEMS}/distro/usr_settings.default are missing..."
+            exit
+    
+        fi
+
+        cp "${ITEMS}/distro/usr_settings.default" "${ITEMS}/distro/usr_settings"
+    
+        # with sudo, the file is given back to the user who launched the project
+        [[ "$(id -u)" -eq 0 ]] && chown $(id -u ${called_by}):$(id -g ${called_by}) "${ITEMS}/distro/usr_settings"
+        msg_ok "The settings ${ITEMS}/distro/usr_settings have been created from the default ones, you can edit them"
+
+    fi
     
     apt_pkgs_chck ${apt_update}
     py_mod_chck
