@@ -54,8 +54,8 @@ usage() {
     echo -en "[-l] this switch builds a lighter image ( no documentation, no manuals, no recommended packages... ).\n\n"
     echo -en "[-v] this switch shows all the details of the build ( otherwise they are written in build.log ).\n\n"
     echo -en "[-f] the image is described by a .conf file ( see stock/conf/example.conf ).\n"
-    echo -en "     when the switch "-f" is being used the following switchs "-R", "-a", "-u" and "-c" aren't usables.\n"  
-    echo -en "     The switchs "-k", "-l", "-v" and "-x" remain usables.\n\n"
+    echo -en "     when the switch '-f' is being used, the following switches '-R', '-a', '-u' and '-c' aren't usable.\n"  
+    echo -en "     The switches '-k', '-l', '-v' and '-x' remain usable.\n\n"
     echo -en "usage: $(basename "$0") -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]\n"
     echo -en "       $(basename "$0") -f <file.conf> [opt][-k -l -v -x]\n\n"
     echo -en 'Note: You can only build an image as sudo !\n'
