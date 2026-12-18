@@ -68,6 +68,7 @@ distro_rootfs() {
 	local keyr=$3
 	local distro=$4
 	local distro_id=$5
+	# the Debian name of the architecture ( deb_arch, given by rpi_validation.py )
 	local arch=$6
 	local os_inst_pkgs=$7
 	local targz_fpath=$8
@@ -107,7 +108,6 @@ distro_rootfs() {
 		
 		rm -rf "${tmp_rootfs}"
 		mkdir -p "${tmp_rootfs}"
-		[[ ${arch} == "aarch64" ]] && arch="arm64"
 		run_cmd debootstrap --keyring="${keyr}" --include=ca-certificates --include="${os_inst_pkgs}" ${deb_excl} --arch="${arch}" "${rel}" "${tmp_rootfs}" "${apt_url}/"
 		local exit_code_deb=$?
 		
@@ -244,6 +244,7 @@ os_pre_build() {
 
 os_build() {
 
+	# the qemu name of the architecture ( qemu_arch, given by rpi_validation.py )
 	local rpi_arch=$1
 	local mnt_rootfs=$2
 	local firmware_dir=$3
@@ -293,7 +294,6 @@ os_build() {
 		
 		echo -en "pboot=Boot\n" | dd conv=notrunc oflag=append of=${dev_vars} >/dev/null 2>&1
 		echo -en "prootfs=Debian\n" | dd conv=notrunc oflag=append of=${dev_vars} >/dev/null 2>&1
-		[[ ${rpi_arch} == "armhf" || ${rpi_arch} == "armel" ]] && rpi_arch="arm"
 		cp $(which qemu-${rpi_arch}-static) ${mnt_rootfs}/usr/bin/
 		
 		# the cleaning script always runs last, whatever the names of the other scripts

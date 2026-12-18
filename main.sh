@@ -29,7 +29,6 @@ source $WORKS/sh/distro-fs/distro_keyring.sh
 source $WORKS/sh/host-setup/debian_img.sh
 source $WORKS/sh/host-setup/projects_items_mgnt.sh
 source $WORKS/sh/host-setup/py_scripts_init.sh
-source $WORKS/sh/host-setup/rpi_selection.sh
 source $WORKS/sh/host-tools/host_pkgs.sh
 source $WORKS/sh/host-tools/kernel_comp.sh
 source $WORKS/sh/host-tools/chroot_scripts_init.sh
@@ -39,13 +38,15 @@ usage() {
 
     local rpiml="(RPi5|500|500+|cm5|RPi4|400|cm4|cm4s|RPi3|RPi3+|cm3|cm3+|zero2w|RPi2|RPi1|cm1|zero|zerow)"
     
-    echo -en "\n[-R] Raspberry pi models : ${rpiml}\n\n"
+    echo -en "\n[-R] Raspberry pi models : ${rpiml}\n"
+    echo -en "                           another model can be added in stock/csv/rpi_models.csv ( nothing is guaranteed ).\n\n"
     echo -en "[-c] item(s) to remove : all -> Deletes the root file system image and the repos.\n"
     echo -en "                         rootfs -> Deletes only the root file system images.\n"
     echo -en "                         repos -> Deletes the directory where the repository are cloned.\n\n"
     echo -en "[-a] cpu architecture : armel -> 32-bit architecture (1st Raspberry Pi models)\n"
     echo -en "                        armhf -> 32-bit architecture\n"
-    echo -en "                        aarch64 -> 64-bit architecture\n\n"
+    echo -en "                        aarch64 -> 64-bit architecture ( arm64 is accepted too )\n"
+    echo -en "                        without -a, the default architecture of the model is used.\n\n"
     echo -en "[-k] this switch allows the kernel configuration.\n\n"
     echo -en "[-u] this switch update the package management system.\n\n"
     echo -en "[-x] this switch compress the image file.\n\n"
@@ -317,7 +318,24 @@ else
     # if the build stops before "trap finish EXIT" ( a clone fails, Ctrl+C... ), the cache is still given back to the user
     trap user_items EXIT
     
-    rpi_selected "${rpi_model}" "${arch}"
+    # the model and the architecture are checked before anything is downloaded ( rpi_validation.py )
+    # it gives the architecture in all its names ( arch, deb_arch, qemu_arch ) and the ID of the line of construction_cfg.csv ( cfg_id )
+    rpi_msg=$(rpi_validation.py --models "${csv_fd}/rpi_models.csv" --buildcfg "${csv_fd}/construction_cfg.csv" \
+                                --raspberry "${rpi_model}" --architecture "${arch}" --shellvarsf "${rpi_setup}")
+    py_chck=$?
+    
+    if [[ ${py_chck} -ne 0 ]];then
+    
+        msg_err "${rpi_msg:-The Raspberry Pi model or the architecture is not checked, the build stops here...}"
+        exit
+    
+    elif [[ -n "${rpi_msg}" ]];then
+    
+        msg_warn "${rpi_msg}"
+    
+    fi
+    
+    source "${rpi_setup}"
     
     distro_validation.py --distrov "${csv_fd}/distro_ver.csv" --dsetup "${dist_setup}"
     py_chck=$?
@@ -341,7 +359,7 @@ else
     
     fi
     
-    works_layout.py --buildcfg "${csv_fd}/construction_cfg.csv" --raspberry "${rpi_model}" --architecture "${arch}" --chrootsd "${WORKS}/sh/scripts" \
+    works_layout.py --buildcfg "${csv_fd}/construction_cfg.csv" --cfgid "${cfg_id}" --chrootsd "${WORKS}/sh/scripts" \
                     --usrchroots "${ITEMS}/distro/usr_settings" --targzrootfs "${project_itmd}/${DIST}-${ID}_${arch}${rootfs_flavor}.tar.gz" \
                     --imgfile "${project_itmd}/${DIST}-${RELEASE}-${rpi_model}-${arch}.img" --tmpclonedrlf "${tmp_lst_cr}" --shellvarsf "${works_lfh}"
     py_chck=$?
@@ -384,7 +402,7 @@ else
     trap finish EXIT
 	
     kernel_comp "${linux_crep}" "${KDEV_ARCH}" "${KERNEL_IMG}" "${CC_COMPILER}" "${DEFCONFIG}" "${Kernel_cfg}"
-    distro_rootfs "${APT_URL}" "${RELEASE}" "${KEY_FILE}" "${DIST}" "${ID}" "${arch}" "${distro_all_pkg}" "${rootfs_targz}" "${pkgs_exclude}"
+    distro_rootfs "${APT_URL}" "${RELEASE}" "${KEY_FILE}" "${DIST}" "${ID}" "${deb_arch}" "${distro_all_pkg}" "${rootfs_targz}" "${pkgs_exclude}"
     
     boot_size=$(boot_size_calc "${linux_crep}" "${KDEV_ARCH}" "${KERNEL_IMG}" "${firmware_crep}")
     boot_size_chck=$?
@@ -394,7 +412,7 @@ else
     # temporary size : the image is reduced to its content at the end ( img_fit )
     os_pre_build "${boot_size}" "${img_work_size}" "${chrootfs}" "${img_name}" "${rootfs_targz}" "${RELEASE}"
     
-    os_build "${arch}" "${chrootfs}" "${firmware_crep}" "${chroot_sdir}" "${works_lfc}"
+    os_build "${qemu_arch}" "${chrootfs}" "${firmware_crep}" "${chroot_sdir}" "${works_lfc}"
     os_build_exec=$?
     
     if [[ ${os_build_exec} -eq 0 ]];then

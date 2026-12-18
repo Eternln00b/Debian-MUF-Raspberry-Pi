@@ -47,46 +47,11 @@ def csv_rows(cfg_lst):
     except Exception as e:
         return -1
 
-def build_env_tw(cfg_lst,rpi_m,rpi_arch,outf,
+def build_env_tw(cfg_lst,id_cfg,outf,
                  cl1,cl2,cl3,cl4,cl5,cl6,cl7,
                  cl8,shv1,shv2,shv3,shv4,f_tm):
 
-    match rpi_arch:
-        case 'armel':
-            match rpi_m:
-                case 'RPi1'|'cm1'|'zero'|'zerow':
-                    id_cfg = 1
-
-                case _:
-                    print(f"The Raspberry pi model {rpi_m} isn't supported with the architecture {rpi_arch}.\n")
-                    sys.exit(1)
-
-        case 'armhf':
-            match rpi_m:
-                case 'RPi2'|'RPi3'|'RPi3+'|'cm3'|'cm3+'|'zero2w':
-                    id_cfg = 2
-                
-                case 'RPi4'|'400'|'cm4'|'cm4s':
-                    id_cfg = 3
-
-                case _:
-                    print(f"The Raspberry pi model {rpi_m} isn't supported with the architecture {rpi_arch}.\n")
-                    sys.exit(1)
-        
-        case 'aarch64':
-            match rpi_m:
-                case 'RPi3'|'RPi3+'|'cm3'|'cm3+'|'zero2w'|'RPi4'|'400'|'cm4'|'cm4s':
-                    id_cfg = 4
-
-                case 'RPi5'|'500'|'500+'|'cm5':
-                    id_cfg = 5
-
-                case _:
-                    print(f"The Raspberry pi model {rpi_m} isn't supported with the architecture {rpi_arch}.\n")
-                    sys.exit(1)
-        case _:
-            print(f"The arch {rpi_arch} is not supported.\n")
-            sys.exit(1)
+    # the model and the architecture are checked by rpi_validation.py : it gives the ID of the configuration to use
 
     try:
         if os.path.exists(f"{outf}"):
@@ -130,11 +95,9 @@ def build_env_tw(cfg_lst,rpi_m,rpi_arch,outf,
                 print(f"Configuration ID {id_cfg} cannot be found in the {cfg_lst}")
                 sys.exit(1)
             
-    except FileNotFoundError:
-        print(f"I can't file the file '{cfg_lst}'")
-        sys.exit(1)
-    except FileNotFoundError:
-        print(f"I can't file the file '{f_tm}'")
+    except FileNotFoundError as enf:
+        # cfg_lst or f_tm : the error says which one
+        print(f"I can't find the file '{enf.filename}'")
         sys.exit(1)
     except Exception as e:
         print(f"There's an issue with the csv file: {e}")
@@ -145,11 +108,8 @@ def main():
     pargv.add_argument('-b', '--buildcfg', required=True,
                        help='csv list of the cross-compile configurations')
     
-    pargv.add_argument('-r', '--raspberry', required=True,
-                       help='raspberry pi model')
-    
-    pargv.add_argument('-a', '--architecture', required=True,
-                       help='architecture to use')
+    pargv.add_argument('-i', '--cfgid', required=True, type=int,
+                       help='ID of the configuration to use ( given by rpi_validation.py )')
     
     pargv.add_argument('-c', '--chrootsd', required=True,
                        help='where chroot scripts are stored')
@@ -201,7 +161,7 @@ def main():
             sys.exit(1)
         
         else:
-            build_env_tw(argv.buildcfg,argv.raspberry,argv.architecture,argv.shellvarsf,
+            build_env_tw(argv.buildcfg,argv.cfgid,argv.shellvarsf,
                          csv_c1,csv_c2,csv_c3,csv_c4,csv_c5,csv_c6,csv_c7,csv_c8,argv.chrootsd,
                          argv.usrchroots,argv.targzrootfs,argv.imgfile,argv.tmpclonedrlf)
                        
