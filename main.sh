@@ -326,7 +326,7 @@ else
     
         # with sudo, the file is given back to the user who launched the project
         [[ "$(id -u)" -eq 0 ]] && chown $(id -u ${called_by}):$(id -g ${called_by}) "${ITEMS}/distro/usr_settings"
-        msg_ok "The settings ${ITEMS}/distro/usr_settings have been created from the default ones, edit them for your next builds"
+        msg_ok "The settings ${ITEMS}/distro/usr_settings have been created from the default ones. You can edit them if needed for your next builds"
 
     fi
     
