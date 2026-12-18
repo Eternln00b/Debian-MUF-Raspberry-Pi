@@ -28,6 +28,7 @@ source $WORKS/sh/distro-fs/rootfs.sh
 source $WORKS/sh/distro-fs/distro_keyring.sh
 source $WORKS/sh/host-setup/debian_img.sh
 source $WORKS/sh/host-setup/projects_items_mgnt.sh
+source $WORKS/sh/host-setup/build_conf.sh
 source $WORKS/sh/host-setup/py_scripts_init.sh
 source $WORKS/sh/host-tools/host_pkgs.sh
 source $WORKS/sh/host-tools/kernel_comp.sh
@@ -52,7 +53,11 @@ usage() {
     echo -en "[-x] this switch compress the image file.\n\n"
     echo -en "[-l] this switch builds a lighter image ( no documentation, no manuals, no recommended packages... ).\n\n"
     echo -en "[-v] this switch shows all the details of the build ( otherwise they are written in build.log ).\n\n"
-    echo -en "usage: $(basename "$0") -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]\n\n"
+    echo -en "[-f] the image is described by a .conf file ( see stock/conf/example.conf ).\n"
+    echo -en "     when the switch "-f" is being used the following switchs "-R", "-a", "-u" and "-c" aren't usables.\n"  
+    echo -en "     The switchs "-k", "-l", "-v" and "-x" remain usables.\n\n"
+    echo -en "usage: $(basename "$0") -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]\n"
+    echo -en "       $(basename "$0") -f <file.conf> [opt][-k -l -v -x]\n\n"
     echo -en 'Note: You can only build an image as sudo !\n'
     echo
     exit
@@ -155,8 +160,9 @@ declare rpi_model
 declare arch
 declare Kernel_Ver 
 declare Kernel_cfg
+declare conf_file
 
-while getopts ":R:a:c:kluvx" opt; do
+while getopts ":R:a:c:f:kluvx" opt; do
     case ${opt} in
         R)
             rpi_model="$OPTARG"
@@ -169,6 +175,10 @@ while getopts ":R:a:c:kluvx" opt; do
         c)
             clean_req=true
             to_rm="$OPTARG"
+            ;;
+        
+        f)
+            conf_file="$OPTARG"
             ;;
             
         k)
@@ -213,6 +223,42 @@ while getopts ":R:a:c:kluvx" opt; do
     esac
 done
 shift $((OPTIND -1))
+
+# a .conf file describes the image ( build_conf.sh ) : the switches that describe it too can't be used with it
+if [[ -n "${conf_file}" ]];then
+
+    mixed_sw=""
+    [[ -n "${rpi_model}" ]] && mixed_sw="${mixed_sw} -R"
+    [[ -n "${arch}" ]] && mixed_sw="${mixed_sw} -a"
+    [[ -n "${apt_update}" ]] && mixed_sw="${mixed_sw} -u"
+    [[ ${clean_req} = true ]] && mixed_sw="${mixed_sw} -c"
+    
+    if [[ -n "${mixed_sw}" ]];then
+    
+        msg_err "${mixed_sw# } can't be used with a .conf file : the image is described in ${conf_file##*/}"
+        exit
+    
+    fi
+    
+    conf_reading "${conf_file}"
+    conf_chck=$?
+    
+    if [[ ${conf_chck} -ne 0 ]];then
+    
+        exit
+    
+    fi
+    
+    rpi_model="${conf_model}"
+    arch="${conf_arch}"
+    apt_update="${conf_update}"
+    
+    # -l and -x are tolerated with a .conf file : they turn the option on, whatever the .conf file says
+    [[ -z "${img_light}" ]] && img_light="${conf_light}"
+    [[ -z "${img_comp}" ]] && img_comp="${conf_comp}"
+    msg_ok "The image is described by ${conf_file}"
+
+fi
 
 if [[ $(id -u) -ne 0 ]]; then
 
