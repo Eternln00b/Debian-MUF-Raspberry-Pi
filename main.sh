@@ -440,6 +440,17 @@ else
     sed -e 's|[\x2B]|_Plus|g' -i "${works_lfh}"
     source "${works_lfh}"
     
+    # the defconfig must exist in the cloned kernel branch : the Raspberry Pi Foundation sometimes removes one ( bcm2711_defconfig for arm in 6.18 )
+    # checked now, before the build of the kernel and the debootstrap
+    if [[ ! -f "${linux_crep}/arch/${KDEV_ARCH}/configs/${DEFCONFIG}" ]];then
+    
+        # the kernel repo belongs to the user, not to root : git needs safe.directory to read it
+        kernel_branch=$(git -c safe.directory="${linux_crep}" -C "${linux_crep}" rev-parse --abbrev-ref HEAD 2>/dev/null)
+        msg_err "The configuration ${DEFCONFIG} doesn't exist for ${KDEV_ARCH} in ${kernel_branch:-this kernel branch} : this kernel branch can't build this image."
+        exit
+    
+    fi
+    
     works_chroot_layout.py --usrchroots "${chroot_usr}" --shellvarsf "${works_lfc}" --apturl "${APT_URL}" --urlsec "${APT_URL_SEC}" \
                            --kerneln "${KERNEL}"
     py_chck=$?

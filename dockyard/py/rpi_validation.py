@@ -52,6 +52,12 @@ known_cfgs = {
     5: ('aarch64', ('RPi5', '500', '500+', 'cm5')),                                 # bcm2712_defconfig, kernel_2712
 }
 
+# The known configurations that only work with some kernels : a warning is shown when they are used.
+# The build still goes on : main.sh checks after the cloning that the defconfig exists in the kernel branch.
+known_cfgs_notes = {
+    3: "The 32-bit {model} needs a kernel older than 6.18 ( bcm2711_defconfig was removed for arm ) : set rpi-6.12.y ( or older ) in repos_lst.csv.",
+}
+
 # The architecture used when -a isn't given ( 64-bit when the model has it )
 known_defaults = {}
 
@@ -208,7 +214,9 @@ def rpi_checking(rpi_m, rpi_arch, models, cfgs, cfg_file, models_file):
         if arch not in model_cfgs:
             return False, f"The {rpi_m} doesn't support {arch}. It supports : {', '.join(model_cfgs)}", None, None
 
-        return True, "", arch, model_cfgs[arch]
+        # some configurations only work with some kernels : the user is warned, the build goes on
+        msg = known_cfgs_notes.get(model_cfgs[arch], "").format(model=rpi_m)
+        return True, msg, arch, model_cfgs[arch]
 
     elif rpi_m in models:
         # unknown model, but described in the CSV : the build is possible, nothing is guaranteed
