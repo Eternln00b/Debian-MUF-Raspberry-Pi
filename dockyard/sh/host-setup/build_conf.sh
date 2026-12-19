@@ -102,11 +102,10 @@ conf_reading() {
 
 	done < "${conf_file}"
 
-	# the model is the only required value ( later, the menu will ask what is missing )
+	# the model is the only required value : without it, the file is incomplete ( return 2 ) and main.sh opens the menu
 	if [[ -z "${conf_model}" ]];then
 
-		msg_err "${conf_file} doesn't give the model of the Raspberry Pi ( rpi_model=... )"
-		return 1
+		return 2
 
 	fi
 

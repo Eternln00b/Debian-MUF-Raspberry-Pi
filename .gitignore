@@ -12,3 +12,6 @@ build.log
 
 # Build settings
 stock/distro/usr_settings
+
+# menu choices saved as .conf files
+confs/

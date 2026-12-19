@@ -23,6 +23,10 @@ img_output_dir="${BUILD_AREA}/images"
 build_log=""
 verbose=false
 
+# size of the boxes of the menu ( build_menu.sh ) : height and width, in lines and columns
+menu_h=20
+menu_w=72
+
 source $WORKS/sh/host-tools/display.sh
 source $WORKS/sh/distro-fs/rootfs.sh
 source $WORKS/sh/distro-fs/distro_keyring.sh
@@ -33,6 +37,7 @@ source $WORKS/sh/host-setup/py_scripts_init.sh
 source $WORKS/sh/host-tools/host_pkgs.sh
 source $WORKS/sh/host-tools/kernel_comp.sh
 source $WORKS/sh/host-tools/chroot_scripts_init.sh
+source $WORKS/sh/menu/build_menu.sh
 source $ITEMS/distro/tmp_items
 
 usage() {
@@ -56,8 +61,10 @@ usage() {
     echo -en "[-f] the image is described by a .conf file ( see stock/conf/example.conf ).\n"
     echo -en "     when the switch '-f' is being used, the following switches '-R', '-a', '-u' and '-c' aren't usable.\n"  
     echo -en "     the switches '-k', '-l', '-v' and '-x' remain usable.\n\n"
+    echo -en "[menu] sudo $(basename "$0") without -R ( or with a .conf file without rpi_model ) opens a menu to choose.\n\n"
     echo -en "usage: $(basename "$0") -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]\n"
-    echo -en "       $(basename "$0") -f <file.conf> [opt][-k -l -v -x]\n\n"
+    echo -en "       $(basename "$0") -f <file.conf> [opt][-k -l -v -x]\n"
+    echo -en "       $(basename "$0") [opt][-k -l -v -x]  ( menu )\n\n"
     echo -en 'note: You can only build an image as sudo !\n'
     echo
     exit
@@ -161,6 +168,7 @@ declare arch
 declare Kernel_Ver 
 declare Kernel_cfg
 declare conf_file
+declare menu_req
 
 while getopts ":R:a:c:f:kluvx" opt; do
     case ${opt} in
@@ -243,7 +251,12 @@ if [[ -n "${conf_file}" ]];then
     conf_reading "${conf_file}"
     conf_chck=$?
     
-    if [[ ${conf_chck} -ne 0 ]];then
+    if [[ ${conf_chck} -eq 2 ]];then
+    
+        # an incomplete .conf file : the menu asks what is missing, the values of the file are already selected
+        msg_warn "${conf_file##*/} doesn't give the model of the Raspberry Pi ( rpi_model=... ) : the menu will ask it"
+    
+    elif [[ ${conf_chck} -ne 0 ]];then
     
         exit
     
@@ -256,9 +269,12 @@ if [[ -n "${conf_file}" ]];then
     # -l and -x are tolerated with a .conf file : they turn the option on, whatever the .conf file says
     [[ -z "${img_light}" ]] && img_light="${conf_light}"
     [[ -z "${img_comp}" ]] && img_comp="${conf_comp}"
-    msg_ok "The image is described by ${conf_file}"
+    [[ -n "${rpi_model}" ]] && msg_ok "The image is described by ${conf_file}"
 
 fi
+
+# without model ( no -R, or a .conf file without rpi_model ), the menu asks what is missing ( build_menu.sh )
+[[ -z "${rpi_model}" && ${clean_req} != true ]] && menu_req=true
 
 if [[ $(id -u) -ne 0 ]]; then
 
@@ -298,7 +314,7 @@ elif [[ ! -x $(command -v dpkg-query) || ! -x $(command -v apt) ]];then
     echo '[!] There is an issue with your packages manager.'
     exit
     
-elif [[ -z "${rpi_model}" ]];then
+elif [[ -z "${rpi_model}" && ${menu_req} != true ]];then
     
     if [[ ${clean_req} = true ]];then
 
@@ -313,6 +329,29 @@ elif [[ -z "${rpi_model}" ]];then
 else
     
     [[ ${clean_req} = true ]] && usage_clear_m
+
+    apt_pkgs_chck ${apt_update}
+    
+    if [[ ${menu_req} = true ]];then
+    
+        # the menu fills rpi_model, arch and the options, then the build goes on as with the switches
+        build_menu
+        menu_ok=$?
+        
+        if [[ ${menu_ok} -eq 2 ]];then
+        
+            exit
+        
+        elif [[ ${menu_ok} -ne 0 ]];then
+        
+            clear
+            msg_warn "The menu was closed : nothing is built"
+            exit
+        
+        fi
+    
+    fi
+    
     [[ -z ${Kernel_cfg} ]] && Kernel_cfg=false
     [[ -z ${apt_update} ]] && apt_update=false
     [[ -z ${img_light} ]] && img_light=false
@@ -356,9 +395,7 @@ else
 
     fi
     
-    apt_pkgs_chck ${apt_update}
     py_mod_chck
-
     py_funct_init "${WORKS}/py"
     
     # if the build stops before "trap finish EXIT" ( a clone fails, Ctrl+C... ), the cache is still given back to the user

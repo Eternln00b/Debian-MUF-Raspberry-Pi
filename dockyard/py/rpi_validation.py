@@ -255,20 +255,27 @@ def main():
     pargv.add_argument('-b', '--buildcfg', required=True,
                        help='csv list of the cross-compile configurations')
 
-    pargv.add_argument('-r', '--raspberry', required=True,
+    pargv.add_argument('-r', '--raspberry', default='',
                        help='raspberry pi model')
 
     pargv.add_argument('-a', '--architecture', default='',
                        help='architecture to use ( the default one of the model if empty )')
 
-    pargv.add_argument('-s', '--shellvarsf', required=True,
+    pargv.add_argument('-s', '--shellvarsf', default='',
                        help='where to store shell variables')
+
+    pargv.add_argument('-l', '--list', action='store_true',
+                       help='list the models and their architectures ( model|default architecture|architectures ), for the menu')
 
     argv = pargv.parse_args()
     models_file = os.path.basename(argv.models)
     cfg_file = os.path.basename(argv.buildcfg)
 
-    if os.path.exists(argv.shellvarsf):
+    if not argv.list and (not argv.raspberry or not argv.shellvarsf):
+        print("The model ( -r ) and the file of the shell variables ( -s ) are required")
+        sys.exit(1)
+
+    if argv.shellvarsf and os.path.exists(argv.shellvarsf):
         os.remove(argv.shellvarsf)
 
     file_ok, cfg_rows = csv_reading(argv.buildcfg, ('ID', 'ARCH', 'KDEV_ARCH', 'DEFCONFIG'))
@@ -292,6 +299,19 @@ def main():
     if csv_errors:
         print("The CSV files have mistakes :\n       " + "\n       ".join(csv_errors))
         sys.exit(1)
+
+    if argv.list:
+        # the known models first ( in the order of the code ), then the models only described in the CSV
+        for model, infos in known_models.items():
+            print(f"{model}|{infos['default']}|{' '.join(infos['cfgs'])}")
+
+        for model, model_cfgs in models.items():
+            if model not in known_models:
+                # an unknown model with one architecture has a default one, otherwise the user chooses
+                default = next(iter(model_cfgs)) if len(model_cfgs) == 1 else ''
+                print(f"{model}|{default}|{' '.join(model_cfgs)}")
+
+        sys.exit(0)
 
     rpi_ok, msg, arch, cfg_id = rpi_checking(argv.raspberry, argv.architecture, models, cfgs, cfg_file, models_file)
 
