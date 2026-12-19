@@ -82,14 +82,16 @@ Not needed anymore : the root file system is expanded at the first boot ( see th
 usage :
 ```bash
 [-R] Raspberry pi models : (RPi5|500|500+|cm5|RPi4|400|cm4|cm4s|RPi3|RPi3+|cm3|cm3+|zero2w|RPi2|RPi1|cm1|zero|zerow)
+                           another model can be added in stock/csv/rpi_models.csv ( There's no warranty ).
 
 [-c] item(s) to remove : all -> Deletes the root file system image and the repos.
                          rootfs -> Deletes only the root file system images.
                          repos -> Deletes the directory where the repository are cloned.
 
-[-a] cpu architecture : armel -> 32-bit architecture (1st Raspberry Pi models)
+[-a] cpu architecture : armel -> 32-bit architecture ( 1st Raspberry Pi models )
                         armhf -> 32-bit architecture
-                        aarch64 -> 64-bit architecture
+                        aarch64 -> 64-bit architecture ( arm64 is also accepted )
+                        without -a, the default architecture of the model is used.
 
 [-k] this switch allows the kernel configuration.
 
@@ -99,9 +101,19 @@ usage :
 
 [-l] this switch builds a lighter image ( no documentation, no manuals, no recommended packages... ).
 
-usage: main.sh -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -x]
+[-v] this switch shows all the details of the build ( otherwise they are written in build.log ).
 
-Note: You can only build an image as sudo !
+[-f] the image is described by a .conf file ( see stock/conf/example.conf ).
+     when the switch '-f' is being used, the following switches '-R', '-a', '-u' and '-c' aren't usable.
+     the switches '-k', '-l', '-v' and '-x' remain usable.
+
+[menu] sudo main.sh without -R ( or with a .conf file without rpi_model ) opens a menu to choose.
+
+usage: main.sh -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]
+       main.sh -f <file.conf> [opt][-k -l -v -x]
+       main.sh [opt][-k -l -v -x]  ( menu )
+
+note: You can only build an image as sudo !
 ```
 examples of installations :
 ![Screenshot](./stock/img/screenshots/rpi4_ssh.jpg)
