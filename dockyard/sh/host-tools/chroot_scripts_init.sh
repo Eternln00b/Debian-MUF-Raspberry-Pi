@@ -24,6 +24,8 @@ chroot_scripts_cfg() {
             
             cp -p "${scrpt}" "${scriptw_mv}"/"${scrpt##*/}"
             sed -e "s|VARS_CHROOT=|VARS_CHROOT=${var_shellf}|" -i "${scriptw_mv}"/"${scrpt##*/}"
+            # the mark file created by os_build in the rootfs : the scripts check it to be sure they run in the chroot of the build
+            sed -e "s|CHROOT_MARK=|CHROOT_MARK=${chroot_mark}|" -i "${scriptw_mv}"/"${scrpt##*/}"
             chmod +x "${scriptw_mv}"/"${scrpt##*/}"
             
         done

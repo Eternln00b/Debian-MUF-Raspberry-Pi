@@ -301,6 +301,9 @@ os_build() {
 		local chrt_scripts=$(find "${dev_scripts}" -maxdepth 1 -name "*.sh" ! -name "${cleanup_script##*/}" | sort -V)
 		[[ -f "${cleanup_script}" ]] && chrt_scripts="${chrt_scripts} ${cleanup_script}"
 		
+		# the chroot scripts check this file : it proves they run in the rootfs of this build ( chroot_scripts_cfg )
+		touch "${mnt_rootfs}${chroot_mark}"
+		
 		for chrt_script in ${chrt_scripts}
 		do
 	
@@ -310,6 +313,7 @@ os_build() {
 		
 			if [[ ${exit_code} -ne 0 ]]; then
 		
+				rm -f "${mnt_rootfs}${chroot_mark}"
 				msg_err "There's an issue with the chroot script ${chrt_script##*/}..."
 				return 1
 		
@@ -317,6 +321,7 @@ os_build() {
 	
 		done
 		
+		rm -f "${mnt_rootfs}${chroot_mark}"
 		rm -rf "${dev_scripts}" "${dev_vars}"
 		
 		if [[ ${exit_code} -eq 0 ]]; then

@@ -55,10 +55,10 @@ usage() {
     echo -en "[-v] this switch shows all the details of the build ( otherwise they are written in build.log ).\n\n"
     echo -en "[-f] the image is described by a .conf file ( see stock/conf/example.conf ).\n"
     echo -en "     when the switch '-f' is being used, the following switches '-R', '-a', '-u' and '-c' aren't usable.\n"  
-    echo -en "     The switches '-k', '-l', '-v' and '-x' remain usable.\n\n"
+    echo -en "     the switches '-k', '-l', '-v' and '-x' remain usable.\n\n"
     echo -en "usage: $(basename "$0") -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]\n"
     echo -en "       $(basename "$0") -f <file.conf> [opt][-k -l -v -x]\n\n"
-    echo -en 'Note: You can only build an image as sudo !\n'
+    echo -en 'note: You can only build an image as sudo !\n'
     echo
     exit
 
@@ -320,27 +320,7 @@ else
     # packages added to the common list ( debian_os_pkgs.lst ) : the full list, or the light list with -l
     pkgs_extra="${ITEMS}/distro/debian_os_pkgs_full.lst"
     pkgs_exclude=""
-    
-    if [[ ${img_light} = true ]];then
         
-        echo -en "\n[!] You chose to build a lighter image. Be aware that :\n"
-        echo -en "    - the documentation, the manual pages and the translations ( except your language ) are removed.\n"
-        echo -en "    - apt won't install the recommended packages anymore, even later on the Raspberry Pi.\n"
-        echo -en "    - the packages lists ( in the folder /var/lib/apt/lists ) are going to be removed : you will have to run 'sudo apt update' before installing anything.\n"
-        echo -en "    - the packages listed in debian_os_pkgs_full.lst are replaced by the ones in debian_os_pkgs_light.lst.\n"
-        echo -en "    - the packages listed in debian_os_pkgs_light_exclude.lst are never installed.\n\n"
-        rootfs_flavor="_light"
-        pkgs_extra="${ITEMS}/distro/debian_os_pkgs_light.lst"
-        
-        # packages debootstrap would install anyway ( priority "important" ) : they are excluded ( debootstrap --exclude )
-        if [[ -f "${ITEMS}/distro/debian_os_pkgs_light_exclude.lst" ]];then
-        
-            pkgs_exclude=$(grep '^[^@#]' "${ITEMS}/distro/debian_os_pkgs_light_exclude.lst" | sed -z 's/\n/,/g;s/.$//')
-        
-        fi
-        
-    fi
-    
     # only one build at a time : checked before the log file is emptied, it could be the log of the running build
     build_lock
     lock_chck=$?
@@ -425,9 +405,35 @@ else
     
     fi
     
+    if [[ ${img_light} = true ]];then
+        
+        echo -en "\n[!] You chose to build a lighter image. Be aware that :\n"
+        echo -en "    - the documentation, the manual pages and the translations ( except your language ) are removed.\n"
+        echo -en "    - apt won't install the recommended packages anymore, even later on the Raspberry Pi.\n"
+        echo -en "    - the packages lists ( in the folder /var/lib/apt/lists ) are going to be removed : you will have to run 'sudo apt update' before installing anything.\n"
+        echo -en "    - the packages listed in debian_os_pkgs_full.lst are replaced by the ones in debian_os_pkgs_light.lst.\n"
+        echo -en "    - the packages listed in debian_os_pkgs_light_exclude.lst are never installed.\n\n"
+        rootfs_flavor="_light"
+        pkgs_extra="${ITEMS}/distro/debian_os_pkgs_light.lst"
+        
+        # packages debootstrap would install anyway ( priority "important" ) : they are excluded ( debootstrap --exclude )
+        if [[ -f "${ITEMS}/distro/debian_os_pkgs_light_exclude.lst" ]];then
+        
+            pkgs_exclude=$(grep '^[^@#]' "${ITEMS}/distro/debian_os_pkgs_light_exclude.lst" | sed -z 's/\n/,/g;s/.$//')
+        
+        fi
+        
+        img_n_argv="${DIST}-small-${RELEASE}-${rpi_model}-${arch}.img"
+
+    else
+
+        img_n_argv="${DIST}-${RELEASE}-${rpi_model}-${arch}.img"
+
+    fi
+
     works_layout.py --buildcfg "${csv_fd}/construction_cfg.csv" --cfgid "${cfg_id}" --chrootsd "${WORKS}/sh/scripts" \
                     --usrchroots "${ITEMS}/distro/usr_settings" --targzrootfs "${project_itmd}/${DIST}-${ID}_${arch}${rootfs_flavor}.tar.gz" \
-                    --imgfile "${project_itmd}/${DIST}-${RELEASE}-${rpi_model}-${arch}.img" --tmpclonedrlf "${tmp_lst_cr}" --shellvarsf "${works_lfh}"
+                    --imgfile "${project_itmd}/${img_n_argv}" --tmpclonedrlf "${tmp_lst_cr}" --shellvarsf "${works_lfh}"
     py_chck=$?
     
     if [[ ${py_chck} -ne 0 ]];then

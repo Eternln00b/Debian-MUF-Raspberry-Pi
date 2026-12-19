@@ -2,20 +2,22 @@
 
 set -e
 
-M_ARCH=$(uname -m)
 VARS_CHROOT=
+CHROOT_MARK=
 
-if [[ "$(id -u)" -ne 0 || "${M_ARCH}" == "x86_64" && "$(stat -c %d:%i /)" == "$(stat -c %d:%i /proc/1/root/.)" ]]; then
+# this script only runs as root, in a chroot ( for every architecture of the host ) and in the rootfs of the build
+# CHROOT_MARK is the mark file created by os_build in the rootfs, its path is written by chroot_scripts_cfg ( empty : the script stops )
+if [[ "$(id -u)" -ne 0 || "$(stat -c %d:%i /)" == "$(stat -c %d:%i /proc/1/root/. 2>/dev/null)" || ! -f "${CHROOT_MARK}" ]]; then
 
-	echo "you are not in the chroot !"
-	exit
+	echo "you are not in the chroot of the build !"
+	exit 1
 
 fi
 
 if [[ ! -f ${VARS_CHROOT} ]];then
 
 	echo -en "[!] The variables aren't set. We have to stop.\n"
-	exit
+	exit 1
 
 fi
 
