@@ -82,7 +82,7 @@ Not needed anymore : the root file system is expanded at the first boot ( see th
 ```bash
 usage :
 [-R] Raspberry pi models : (RPi5|500|500+|cm5|RPi4|400|cm4|cm4s|RPi3|RPi3+|cm3|cm3+|zero2w|RPi2|RPi1|cm1|zero|zerow)
-                           another model can be added in stock/csv/rpi_models.csv ( There''s no warranty ).
+                           another model can be added in stock/csv/rpi_models.csv ( without warranty ).
 
 [-c] item(s) to remove : all -> Deletes the root file system image and the repos.
                          rootfs -> Deletes only the root file system images.
@@ -104,8 +104,8 @@ usage :
 [-v] this switch shows all the details of the build ( otherwise they are written in build.log ).
 
 [-f] the image is described by a .conf file ( see stock/conf/example.conf ).
-     when the switch '-f' is being used, the following switches '-R', '-a', '-u' and '-c' aren't usable.
-     the switches '-k', '-l', '-v' and '-x' remain usable.
+     when the switch -f is being used, the following switches -R, -a, -u and -c aren't usable.
+     the switches -k, -l, -v and -x remain usable.
 
 [menu] sudo main.sh without -R ( or with a .conf file without rpi_model ) opens a menu to choose.
 
