@@ -104,7 +104,7 @@ usage :
 [-v] this switch shows all the details of the build ( otherwise they are written in build.log ).
 
 [-f] the image is described by a .conf file ( see stock/conf/example.conf ).
-     when the switch -f is being used, the following switches -R, -a, -u and -c aren't usable.
+     when the switch -f is being used, the following switches -R, -a, -u and -c aren`'`t usable.
      the switches -k, -l, -v and -x remain usable.
 
 [menu] sudo main.sh without -R ( or with a .conf file without rpi_model ) opens a menu to choose.
