@@ -61,10 +61,12 @@ usage() {
     echo -en "[-f] the image is described by a .conf file ( see stock/conf/example.conf ).\n"
     echo -en "     when the switch '-f' is being used, the following switches '-R', '-a', '-u' and '-c' aren't usable.\n"  
     echo -en "     the switches '-k', '-l', '-v' and '-x' remain usable.\n\n"
+    echo -en "[-h] this switch shows this help.\n\n"
     echo -en "[menu] sudo $(basename "$0") without -R ( or with a .conf file without rpi_model ) opens a menu to choose.\n\n"
     echo -en "usage: $(basename "$0") -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]\n"
     echo -en "       $(basename "$0") -f <file.conf> [opt][-k -l -v -x]\n"
-    echo -en "       $(basename "$0") [opt][-k -l -v -x]  ( menu )\n\n"
+    echo -en "       $(basename "$0") [opt][-k -l -v -x]  ( menu )\n"
+    echo -en "       $(basename "$0") -h  ( help )\n\n"
     echo -en 'note: You can only build an image as sudo !\n'
     echo
     exit
@@ -170,7 +172,7 @@ declare Kernel_cfg
 declare conf_file
 declare menu_req
 
-while getopts ":R:a:c:f:kluvx" opt; do
+while getopts ":R:a:c:f:hkluvx" opt; do
     case ${opt} in
         R)
             rpi_model="$OPTARG"
@@ -187,6 +189,11 @@ while getopts ":R:a:c:f:kluvx" opt; do
         
         f)
             conf_file="$OPTARG"
+            ;;
+        
+        h)
+            # the help, with or without sudo ( nothing is built )
+            usage
             ;;
             
         k)

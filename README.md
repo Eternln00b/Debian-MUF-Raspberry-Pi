@@ -14,6 +14,31 @@ A proper support for other Debian and Ubuntu based distributions is planned.
 
 <br clear="right">
 
+update 20.12.2026 :
+
+**Three ways to build an image**
+- With the switches, as before : `sudo ./main.sh -R RPi4 -l -x`
+- With a .conf file : `sudo ./main.sh -f my_build.conf`. The file describes the image, see "stock/conf/example.conf".
+  - Only these variables are read : `rpi_model`, `arch`, `img_light`, `img_compress` and `apt_update`. The file is never executed, it can't run any command.
+  - With `-f`, the switches `-R`, `-a`, `-u` and `-c` can't be used. The switches `-k`, `-l`, `-v` and `-x` can.
+- With a menu : `sudo ./main.sh` alone, or with a .conf file without `rpi_model`. The menu asks the model, the architecture, the options and the settings of the image, shows a summary, then builds. The choices can be saved as a .conf file in the folder "confs", to build the same image again without the menu.
+- `./main.sh -h` shows the help.
+
+**The settings of the image**
+- "stock/distro/usr_settings.default" contains the default settings ( user, password, hostname, timezone, language, keyboard... ). Don't edit it.
+- "stock/distro/usr_settings" is created from it at the first build, and it's ignored by git. Edit it, or change the settings with the menu.
+
+**The models and the architectures**
+- The model and the architecture are checked before anything is downloaded. `arm64` is accepted for `aarch64`.
+- "stock/csv/rpi_models.csv" lists the possible cases ( `CFG_ID,ARCH,MODEL` ). The `CFG_ID` is the ID of the line of "construction_cfg.csv" used to build the kernel.
+- Another board can be added with a new line. The build is possible, but there's no warranty : make sure the configuration of "construction_cfg.csv" is the right one.
+- **Raspberry Pi 4, 400, CM4 and CM4S in 32-bit ( armhf )** : the Raspberry Pi Foundation removed `bcm2711_defconfig` for arm from the kernel 6.18. Set `rpi-6.12.y` ( or older ) in "repos_lst.csv". Otherwise, the build stops right after the cloning of the kernel. The 64-bit images aren't concerned.
+
+**Build safety**
+- Only one build can run at a time, and the cache can't be cleaned ( `-c` ) during a build.
+- The chroot scripts only run in the chroot of the build. If you add your own script in "dockyard/sh/scripts", copy the beginning of an existing script ( `VARS_CHROOT=`, `CHROOT_MARK=` and the condition below them ) : without it, your script isn't protected.
+- The user created at the first login gets the uid 1000 ( the default user has the uid 1001 ).
+
 update 12.12.2026 :
 
 Once your credentials are set, the OS reboot itself within 10 seconds : 
@@ -107,11 +132,14 @@ usage :
      when the switch -f is being used, the following switches -R, -a, -u and -c are not usable.
      the switches -k, -l, -v and -x remain usable.
 
+[-h] this switch shows this help.
+
 [menu] sudo main.sh without -R ( or with a .conf file without rpi_model ) opens a menu to choose.
 
 usage: main.sh -R <RPi model> [del][-c (all|rootfs|repos)] [opt][-a (cpu) -k -l -u -v -x]
        main.sh -f <file.conf> [opt][-k -l -v -x]
        main.sh [opt][-k -l -v -x]  ( menu )
+       main.sh -h  ( help )
 
 note: You can only build an image as sudo !
 ```
