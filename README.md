@@ -82,7 +82,7 @@ Not needed anymore : the root file system is expanded at the first boot ( see th
 ```bash
 usage :
 [-R] Raspberry pi models : (RPi5|500|500+|cm5|RPi4|400|cm4|cm4s|RPi3|RPi3+|cm3|cm3+|zero2w|RPi2|RPi1|cm1|zero|zerow)
-                           another model can be added in stock/csv/rpi_models.csv ( There's no warranty ).
+                           another model can be added in stock/csv/rpi_models.csv ( There''s no warranty ).
 
 [-c] item(s) to remove : all -> Deletes the root file system image and the repos.
                          rootfs -> Deletes only the root file system images.
