@@ -20,7 +20,7 @@ update 20.12.2026 :
 - With the switches, as before : `sudo ./main.sh -R RPi4 -l -x`
 - With a .conf file : `sudo ./main.sh -f my_build.conf`. The file describes the image, see "stock/conf/example.conf".
   - Only these variables are read : `rpi_model`, `arch`, `img_light`, `img_compress` and `apt_update`. The file is never executed, it can't run any command.
-  - With `-f`, the switches `-R`, `-a`, `-u` and `-c` can't be used. The switches `-k`, `-l`, `-v` and `-x` can.
+  - With `-f`, the switches `-R`, `-a`, `-u` and `-c` aren't usable. The switches `-k`, `-l`, `-v` and `-x` are usable.
 - With a menu : `sudo ./main.sh` alone, or with a .conf file without `rpi_model`. The menu asks the model, the architecture, the options and the settings of the image, shows a summary, then builds. The choices can be saved as a .conf file in the folder "confs", to build the same image again without the menu.
 - `./main.sh -h` shows the help.
 
